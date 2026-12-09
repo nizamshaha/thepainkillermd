@@ -2038,10 +2038,10 @@ export const translations: TranslationSet = {
     gu: "અમારા પ્રતિસાદ",
   },
   "testimonials.subtitle": {
-    en: "Verified feedback from patients treated by Dr. Shahnawaz F Shah at The Painkiller MD clinic in Surat.",
-    hi: "सूरत स्थित द पेनकिलर एमडी क्लिनिक में डॉ. शहनवाज़ एफ शाह द्वारा उपचारित रोगियों की सत्यापित प्रतिक्रिया।",
-    mr: "सुरत येथील द पेनकिलर एमडी क्लिनिकमध्ये डॉ. शहनवाझ एफ शाह यांच्याकडून उपचार घेतलेल्या रुग्णांचा सत्यापित अभिप्राय.",
-    gu: "સુરત સ્થિત ધ પેઈનકિલર એમડી ક્લિનિકમાં ડૉ. શહનવાઝ એફ શાહ દ્વારા સારવાર પામેલા દર્દીઓનો ચકાસાયેલ પ્રતિસાદ.",
+    en: "Verified patient experiences shared on Google.",
+    hi: "Google पर साझा किए गए सत्यापित रोगी अनुभव।",
+    mr: "Google वर शेअर केलेले सत्यापित रुग्ण अनुभव.",
+    gu: "Google પર શેર કરાયેલા ચકાસાયેલ દર્દીઓના અનુભવો.",
   },
   "testimonials.doctorCredentials": {
     en: "MBBS, MD (Anaesthesiology), FIAPM, FCPM, FPM — Interventional Spine & Pain Physician, Surat",
@@ -2080,10 +2080,22 @@ export const translations: TranslationSet = {
     gu: "આગળની સમીક્ષા",
   },
   "testimonials.writeReview": {
-    en: "Write a Google Review",
-    hi: "Google समीक्षा लिखें",
-    mr: "Google अभिप्राय लिहा",
-    gu: "Google સમીક્ષા લખો",
+    en: "Write a Review on Google",
+    hi: "Google पर समीक्षा लिखें",
+    mr: "Google वर अभिप्राय लिहा",
+    gu: "Google પર સમીક્ષા લખો",
+  },
+  "testimonials.readMore": {
+    en: "Read more",
+    hi: "और पढ़ें",
+    mr: "अधिक वाचा",
+    gu: "વધુ વાંચો",
+  },
+  "testimonials.readLess": {
+    en: "Read less",
+    hi: "कम दिखाएँ",
+    mr: "कमी दाखवा",
+    gu: "ઓછું જુઓ",
   },
   "testimonials.viewAllGoogle": {
     en: "View All Reviews on Google",

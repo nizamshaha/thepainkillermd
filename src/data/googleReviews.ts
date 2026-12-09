@@ -1,13 +1,13 @@
+import rawReviewsData from "./googleReviews.json";
+
 export interface GoogleReview {
   id: string;
   authorName: string;
-  authorInitials: string;
+  avatarUrl?: string;
   rating: 1 | 2 | 3 | 4 | 5;
-  publishedAt: string; // ISO date "YYYY-MM-DD"
-  displayDate: string; // e.g. "Jun 2022", "Nov 2024", "Dec 2026"
-  relativeTime?: string;
   text: string;
-  verifiedSource: "Google";
+  publishedAt: string; // ISO date "YYYY-MM-DD"
+  reviewUrl?: string;
 }
 
 export interface GoogleReviewsPayload {
@@ -17,44 +17,37 @@ export interface GoogleReviewsPayload {
   source: "places-api" | "local";
 }
 
-export type ReviewSortOrder = "oldest" | "latest";
-
 export const GOOGLE_REVIEW_URL = "https://g.page/r/CX-ZkkdVFpbyEBE/review";
 
-export function sortReviewsChronologically(
-  list: GoogleReview[],
-  order: ReviewSortOrder = "oldest"
-): GoogleReview[] {
-  return [...list].sort((a, b) => {
-    const diff = new Date(a.publishedAt).getTime() - new Date(b.publishedAt).getTime();
-    return order === "oldest" ? diff : -diff;
-  });
+export function sortReviewsChronologically(list: GoogleReview[]): GoogleReview[] {
+  return [...list].sort(
+    (a, b) => new Date(a.publishedAt).getTime() - new Date(b.publishedAt).getTime()
+  );
 }
 
-/**
- * Owner-verified Google Business Profile reviews (sorted Oldest -> Latest).
- *
- * STRICT CONTENT POLICY:
- * - Only add real, owner-verified Google reviews copied verbatim from the
- *   clinic's Google Business Profile, or import them via:
- *   `node scripts/import-google-reviews.mjs <path-to-export.json-or-csv>`
- * - Never fabricate or AI-generate patient names, dates, ratings, or review text.
- */
-const rawGoogleReviews: GoogleReview[] = [
-  // TODO: Replace with verified Google review
-  // {
-  //   id: "google-review-1",
-  //   authorName: "Verified Patient Name",
-  //   authorInitials: "VP",
-  //   rating: 5,
-  //   publishedAt: "2022-06-15",
-  //   displayDate: "Jun 2022",
-  //   text: "Verbatim review text copied from Google Business Profile.",
-  //   verifiedSource: "Google",
-  // },
-];
+export function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "GP";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function formatRelativeTime(publishedAt: string, now: Date = new Date()): string {
+  const date = new Date(publishedAt);
+  if (Number.isNaN(date.getTime())) return "Verified on Google";
+
+  const diffMs = Math.max(0, now.getTime() - date.getTime());
+  const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  if (days < 1) return "Today";
+  if (days < 7) return days === 1 ? "1 day ago" : `${days} days ago`;
+  const weeks = Math.floor(days / 7);
+  if (days < 30) return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;
+  const months = Math.floor(days / 30.44);
+  if (months < 12) return months <= 1 ? "1 month ago" : `${months} months ago`;
+  const years = Math.floor(days / 365.25);
+  return years === 1 ? "1 year ago" : `${years} years ago`;
+}
 
 export const googleReviews: GoogleReview[] = sortReviewsChronologically(
-  rawGoogleReviews,
-  "oldest"
+  rawReviewsData as GoogleReview[]
 );

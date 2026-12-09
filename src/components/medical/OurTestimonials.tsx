@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Button from "@/components/ui/Button";
 import { useT } from "@/lib/useT";
 import {
+  formatRelativeTime,
+  getInitials,
   GOOGLE_REVIEW_URL,
   googleReviews as initialReviews,
   sortReviewsChronologically,
   type GoogleReview,
   type GoogleReviewsPayload,
-  type ReviewSortOrder,
 } from "@/data/googleReviews";
 
 function GoogleGIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -36,17 +37,32 @@ function GoogleGIcon({ className = "w-4 h-4" }: { className?: string }) {
   );
 }
 
+function VerifiedBadgeIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="10" r="9" fill="#1d9bf0" />
+      <path
+        d="M6.3 10.3l2.3 2.3 5.1-5.1"
+        stroke="#ffffff"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function StarRow({ rating }: { rating: number }) {
   return (
     <div
-      className="flex items-center gap-0.5"
+      className="inline-flex items-center gap-1"
       role="img"
       aria-label={`Rated ${rating} out of 5 stars on Google`}
     >
       {[1, 2, 3, 4, 5].map((star) => (
         <svg
           key={star}
-          className={`w-4 h-4 ${star <= rating ? "text-[#f59e0b]" : "text-[var(--hairline)]"}`}
+          className={`w-4 h-4 ${star <= rating ? "text-[#f59e0b]" : "text-[#d4d4dc]"}`}
           viewBox="0 0 20 20"
           fill="currentColor"
           aria-hidden="true"
@@ -58,59 +74,60 @@ function StarRow({ rating }: { rating: number }) {
   );
 }
 
-function ReviewCard({ review }: { review: GoogleReview }) {
-  const dateBadge = review.displayDate || review.relativeTime || "Verified";
+function ReviewerAvatar({ review }: { review: GoogleReview }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const initials = getInitials(review.authorName);
 
   return (
-    <article className="bg-[var(--white)] border border-[var(--hairline)] rounded-2xl p-6 shrink-0 w-[85vw] max-w-[340px] sm:w-[340px] flex flex-col justify-between shadow-[var(--shadow-sm)] snap-start">
-      <div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span
-              className="h-10 w-10 rounded-full bg-[var(--mist)] border border-[var(--hairline)] text-[var(--purple-deep)] font-semibold text-sm flex items-center justify-center shrink-0"
-              aria-hidden="true"
-            >
-              {review.authorInitials}
-            </span>
-            <div className="min-w-0">
-              <p className="text-[15px] font-semibold text-[var(--ink)] truncate">
-                {review.authorName}
-              </p>
-              <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--grey)]">
-                <time dateTime={review.publishedAt}>{dateBadge}</time>
-                <span aria-hidden="true">·</span>
-                <span>{review.verifiedSource}</span>
-              </div>
-            </div>
-          </div>
-          <span
-            className="h-7 w-7 rounded-full bg-[var(--canvas)] border border-[var(--hairline)] flex items-center justify-center shrink-0"
-            title="Verified on Google"
-          >
-            <GoogleGIcon className="w-3.5 h-3.5" />
-          </span>
+    <div className="relative w-[68px] h-[68px] mx-auto -mt-20 mb-4">
+      {review.avatarUrl && !imgFailed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={review.avatarUrl}
+          alt={review.authorName}
+          width={68}
+          height={68}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="w-[68px] h-[68px] rounded-full object-cover border-4 border-white shadow-sm bg-[#e7defa]"
+        />
+      ) : (
+        <div
+          className="w-[68px] h-[68px] rounded-full bg-[var(--purple)] text-white font-semibold text-xl flex items-center justify-center border-4 border-white shadow-sm"
+          aria-hidden="true"
+        >
+          {initials}
         </div>
-
-        <div className="mt-4">
-          <StarRow rating={review.rating} />
-        </div>
-
-        <p className="mt-3 text-[15px] leading-relaxed text-[var(--ink)]/85 line-clamp-5">
-          {review.text}
-        </p>
-      </div>
-    </article>
+      )}
+      <span
+        className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-white ring-2 ring-white shadow-sm flex items-center justify-center"
+        title="Verified on Google"
+      >
+        <GoogleGIcon className="w-3.5 h-3.5" />
+      </span>
+    </div>
   );
 }
 
 export default function OurTestimonials() {
   const t = useT();
   const [reviews, setReviews] = useState<GoogleReview[]>(initialReviews);
-  const [rating, setRating] = useState<number | null>(null);
-  const [userRatingCount, setUserRatingCount] = useState<number | null>(null);
-  const [sortOrder, setSortOrder] = useState<ReviewSortOrder>("oldest");
-  const [isPaused, setIsPaused] = useState(false);
-  const viewportRef = useRef<HTMLDivElement>(null);
+  const [apiRating, setApiRating] = useState<number | null>(null);
+  const [apiReviewCount, setApiReviewCount] = useState<number | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isInteracting, setIsInteracting] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setPrefersReducedMotion(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -119,10 +136,10 @@ export default function OurTestimonials() {
       .then((data: GoogleReviewsPayload | null) => {
         if (cancelled || !data) return;
         if (Array.isArray(data.reviews) && data.reviews.length > 0) {
-          setReviews(data.reviews);
+          setReviews(sortReviewsChronologically(data.reviews));
         }
-        if (typeof data.rating === "number") setRating(data.rating);
-        if (typeof data.userRatingCount === "number") setUserRatingCount(data.userRatingCount);
+        if (typeof data.rating === "number") setApiRating(data.rating);
+        if (typeof data.userRatingCount === "number") setApiReviewCount(data.userRatingCount);
       })
       .catch(() => {
         // Silently fall back to local verified reviews
@@ -133,22 +150,78 @@ export default function OurTestimonials() {
   }, []);
 
   const sortedReviews = useMemo(
-    () => sortReviewsChronologically(reviews, sortOrder),
-    [reviews, sortOrder]
+    () => sortReviewsChronologically(reviews),
+    [reviews]
   );
 
-  // Scale animation duration smoothly (~5.5s per card) regardless of list size
-  const marqueeDurationSeconds = Math.max(24, Math.round(sortedReviews.length * 5.5));
+  const totalReviews = sortedReviews.length;
+  const safeIndex = totalReviews > 0 ? activeIndex % totalReviews : 0;
 
-  const scrollByCard = (direction: -1 | 1) => {
-    setIsPaused(true);
-    const el = viewportRef.current;
-    if (!el) return;
-    const step = Math.min(356, Math.round(el.clientWidth * 0.85));
-    el.scrollBy({ left: direction * step, behavior: "smooth" });
+  const goTo = useCallback(
+    (index: number) => {
+      if (totalReviews === 0) return;
+      setIsExpanded(false);
+      setActiveIndex(((index % totalReviews) + totalReviews) % totalReviews);
+    },
+    [totalReviews]
+  );
+
+  const goPrev = useCallback(() => goTo(safeIndex - 1), [goTo, safeIndex]);
+  const goNext = useCallback(() => goTo(safeIndex + 1), [goTo, safeIndex]);
+
+  // Auto-advance every 5 seconds unless paused, expanded, or reduced-motion
+  useEffect(() => {
+    if (totalReviews <= 1 || isExpanded || isInteracting || prefersReducedMotion) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % totalReviews);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [totalReviews, isExpanded, isInteracting, prefersReducedMotion]);
+
+  // Compute dynamic rating summary (never hardcoded)
+  const totalCount = apiReviewCount ?? (totalReviews > 0 ? totalReviews : null);
+  const averageRating = useMemo(() => {
+    if (apiRating !== null) return apiRating.toFixed(1);
+    if (totalReviews === 0) return null;
+    const sum = sortedReviews.reduce((acc, r) => acc + r.rating, 0);
+    return (sum / totalReviews).toFixed(1);
+  }, [apiRating, sortedReviews, totalReviews]);
+
+  // Compact windowed segments when there are many reviews
+  const segmentIndices = useMemo(() => {
+    if (totalReviews <= 12) {
+      return Array.from({ length: totalReviews }, (_, i) => i);
+    }
+    const windowSize = 9;
+    const half = Math.floor(windowSize / 2);
+    let start = Math.max(0, safeIndex - half);
+    const end = Math.min(totalReviews, start + windowSize);
+    if (end - start < windowSize) {
+      start = Math.max(0, end - windowSize);
+    }
+    return Array.from({ length: end - start }, (_, i) => start + i);
+  }, [totalReviews, safeIndex]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setIsInteracting(true);
+    touchStartX.current = e.touches[0]?.clientX ?? null;
   };
 
-  const hasReviews = sortedReviews.length > 0;
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const startX = touchStartX.current;
+    const endX = e.changedTouches[0]?.clientX ?? null;
+    touchStartX.current = null;
+    if (startX !== null && endX !== null) {
+      const delta = endX - startX;
+      if (Math.abs(delta) > 40) {
+        if (delta < 0) goNext();
+        else goPrev();
+      }
+    }
+    window.setTimeout(() => setIsInteracting(false), 1200);
+  };
 
   return (
     <section
@@ -157,93 +230,61 @@ export default function OurTestimonials() {
       aria-labelledby="our-testimonials-title"
     >
       <div className="container-page">
-        {/* Section Heading */}
+        {/* 1. Section Header */}
         <div className="section-head reveal">
-          <p className="kicker">{t("testimonials.kicker")}</p>
           <h2 id="our-testimonials-title">{t("testimonials.title")}</h2>
           <p>{t("testimonials.subtitle")}</p>
         </div>
 
-        {/* Top Feature — Studio Portrait of Dr. Shahnawaz F Shah */}
-        <figure className="reveal mx-auto max-w-[800px] rounded-[1.5rem] bg-[var(--white)] border border-[var(--hairline)] overflow-hidden shadow-[var(--shadow-md)]">
+        {/* 2. Doctor Portrait (Top of Section) */}
+        <div className="reveal mx-auto max-w-lg rounded-2xl overflow-hidden border border-[var(--purple)]/20 bg-[var(--white)] shadow-[var(--shadow-md)]">
           <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--lavender)]/30">
             <Image
               src="/images/dr-shah-testimonials.png"
-              alt="Dr. Shahnawaz F Shah performing an image-guided interventional pain procedure at The Painkiller MD clinic"
+              alt="Dr. Shahnawaz F Shah, Interventional Spine & Pain Physician"
               width={2336}
               height={1752}
-              sizes="(max-width: 768px) 100vw, 800px"
+              sizes="(max-width: 640px) 100vw, 512px"
               loading="lazy"
               decoding="async"
               className="h-full w-full object-cover object-top"
             />
           </div>
-          <figcaption className="px-5 py-5 sm:px-7 sm:py-6 border-t border-[var(--hairline)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <p className="text-lg font-semibold tracking-[-0.02em] text-[var(--ink)]">
-                Dr. Shahnawaz F Shah
-              </p>
-              <p className="mt-0.5 text-sm text-[var(--grey)] leading-snug">
-                {t("testimonials.doctorCredentials")}
-              </p>
-            </div>
-            <div className="inline-flex items-center gap-2 self-start sm:self-center rounded-full bg-[var(--canvas)] border border-[var(--hairline)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)] shrink-0">
-              <GoogleGIcon className="w-4 h-4 shrink-0" />
-              <span>
-                {rating !== null && userRatingCount !== null
-                  ? `${rating.toFixed(1)} ★ (${userRatingCount}) · ${t("testimonials.verifiedGoogle")}`
-                  : t("testimonials.verifiedGoogle")}
-              </span>
-            </div>
-          </figcaption>
-        </figure>
+        </div>
 
-        {/* Below the Doctor's Photo — Chronological Auto-Scrolling Google Reviews Strip */}
-        <div className="mt-12 sm:mt-14">
-          {hasReviews ? (
+        {/* 3. Auto-Sliding Single-Card Google Reviews Carousel */}
+        <div className="mt-14 max-w-lg mx-auto">
+          {totalReviews > 0 ? (
             <div
-              className="reviews-marquee-wrap"
-              onTouchStart={() => setIsPaused(true)}
+              role="region"
+              aria-roledescription="carousel"
+              aria-label={t("testimonials.title")}
+              tabIndex={0}
+              onMouseEnter={() => setIsInteracting(true)}
+              onMouseLeave={() => setIsInteracting(false)}
+              onFocus={() => setIsInteracting(true)}
+              onBlur={() => setIsInteracting(false)}
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  goPrev();
+                } else if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  goNext();
+                }
+              }}
+              className="relative focus-visible:outline-2 focus-visible:outline-[var(--purple)] focus-visible:outline-offset-4 rounded-2xl"
             >
-              {/* Sort Pill & Accessible Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4 max-w-[800px] mx-auto">
-                <div
-                  className="inline-flex items-center rounded-full bg-[var(--white)] border border-[var(--hairline)] p-1"
-                  role="group"
-                  aria-label={t("testimonials.sortLabel")}
-                >
+              {/* Left / Right Controls */}
+              {totalReviews > 1 && (
+                <>
                   <button
                     type="button"
-                    onClick={() => setSortOrder("oldest")}
-                    aria-pressed={sortOrder === "oldest"}
-                    className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold transition-colors ${
-                      sortOrder === "oldest"
-                        ? "bg-[var(--purple)] text-white"
-                        : "text-[var(--grey)] hover:text-[var(--ink)]"
-                    }`}
-                  >
-                    {t("testimonials.sortOldest")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSortOrder("latest")}
-                    aria-pressed={sortOrder === "latest"}
-                    className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold transition-colors ${
-                      sortOrder === "latest"
-                        ? "bg-[var(--purple)] text-white"
-                        : "text-[var(--grey)] hover:text-[var(--ink)]"
-                    }`}
-                  >
-                    {t("testimonials.sortLatest")}
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => scrollByCard(-1)}
+                    onClick={goPrev}
                     aria-label={t("testimonials.prev")}
-                    className="h-11 w-11 rounded-full bg-[var(--white)] border border-[var(--hairline)] text-[var(--ink)] hover:border-[var(--purple)]/40 hover:text-[var(--purple)] transition-colors flex items-center justify-center"
+                    className="absolute left-2 sm:-left-14 top-1/2 -translate-y-1/2 z-10 h-11 w-11 rounded-full bg-[var(--white)] border border-[var(--hairline)] text-[var(--ink)] hover:border-[var(--purple)]/40 hover:text-[var(--purple)] shadow-sm transition-colors flex items-center justify-center"
                   >
                     <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M15 18l-6-6 6-6" />
@@ -251,89 +292,130 @@ export default function OurTestimonials() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setIsPaused((p) => !p)}
-                    aria-pressed={isPaused}
-                    aria-label={isPaused ? t("testimonials.play") : t("testimonials.pause")}
-                    className="h-11 px-4 rounded-full bg-[var(--white)] border border-[var(--hairline)] text-xs font-semibold text-[var(--ink)] hover:border-[var(--purple)]/40 hover:text-[var(--purple)] transition-colors inline-flex items-center gap-1.5"
-                  >
-                    {isPaused ? (
-                      <>
-                        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <path d="M8 5v14l11-7z" />
-                        </svg>
-                        <span>{t("testimonials.play")}</span>
-                      </>
-                    ) : (
-                      <>
-                        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
-                        </svg>
-                        <span>{t("testimonials.pause")}</span>
-                      </>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollByCard(1)}
+                    onClick={goNext}
                     aria-label={t("testimonials.next")}
-                    className="h-11 w-11 rounded-full bg-[var(--white)] border border-[var(--hairline)] text-[var(--ink)] hover:border-[var(--purple)]/40 hover:text-[var(--purple)] transition-colors flex items-center justify-center"
+                    className="absolute right-2 sm:-right-14 top-1/2 -translate-y-1/2 z-10 h-11 w-11 rounded-full bg-[var(--white)] border border-[var(--hairline)] text-[var(--ink)] hover:border-[var(--purple)]/40 hover:text-[var(--purple)] shadow-sm transition-colors flex items-center justify-center"
                   >
                     <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M9 18l6-6-6-6" />
                     </svg>
                   </button>
-                </div>
-              </div>
+                </>
+              )}
 
-              {/* Marquee Viewport with Edge Fade Masks */}
-              <div className="relative">
+              {/* Sliding Viewport (pt-10 gives room for the overlapping avatar) */}
+              <div className="overflow-hidden pt-10">
                 <div
-                  className="pointer-events-none absolute inset-y-0 left-0 w-8 sm:w-16 z-10 bg-gradient-to-r from-[var(--mist)] to-transparent"
-                  aria-hidden="true"
-                />
-                <div
-                  className="pointer-events-none absolute inset-y-0 right-0 w-8 sm:w-16 z-10 bg-gradient-to-l from-[var(--mist)] to-transparent"
-                  aria-hidden="true"
-                />
-
-                <div
-                  ref={viewportRef}
-                  className={`reviews-marquee-viewport ${
-                    isPaused ? "overflow-x-auto snap-x snap-proximity" : "overflow-hidden"
-                  }`}
+                  className={`flex ${prefersReducedMotion ? "" : "transition-transform duration-500 ease-out"}`}
+                  style={{ transform: `translate3d(-${safeIndex * 100}%, 0, 0)` }}
                 >
-                  <div
-                    className={`reviews-marquee-track ${isPaused ? "is-paused" : ""}`}
-                    style={{ animationDuration: `${marqueeDurationSeconds}s` }}
-                  >
-                    {sortedReviews.map((review) => (
-                      <ReviewCard key={review.id} review={review} />
-                    ))}
-                    <div className="reviews-marquee-duplicate flex gap-4" aria-hidden="true">
-                      {sortedReviews.map((review) => (
-                        <ReviewCard key={`dup-${review.id}`} review={review} />
-                      ))}
-                    </div>
-                  </div>
+                  {sortedReviews.map((review, idx) => {
+                    const isLong = review.text.length > 170;
+                    const expanded = isExpanded && idx === safeIndex;
+                    return (
+                      <div key={review.id} className="w-full shrink-0 px-0.5">
+                        <article className="bg-[#f7f8fa] border border-[var(--hairline)] rounded-2xl pt-12 pb-8 px-6 sm:px-8 text-center shadow-[var(--shadow-sm)]">
+                          <ReviewerAvatar review={review} />
+
+                          <h3 className="text-[17px] font-bold text-[var(--ink)]">
+                            {review.authorName}
+                          </h3>
+                          <p className="mt-0.5 text-xs sm:text-[13px] text-[#595668]">
+                            <time dateTime={review.publishedAt}>
+                              {formatRelativeTime(review.publishedAt)}
+                            </time>
+                          </p>
+
+                          <div className="mt-3 flex items-center justify-center gap-1.5">
+                            <StarRow rating={review.rating} />
+                            <VerifiedBadgeIcon className="w-4 h-4 shrink-0" />
+                          </div>
+
+                          <p
+                            className={`mt-4 text-[15px] leading-relaxed text-[var(--ink)]/90 ${
+                              expanded ? "" : "line-clamp-4"
+                            }`}
+                          >
+                            {review.text}
+                          </p>
+
+                          {isLong && (
+                            <button
+                              type="button"
+                              onClick={() => setIsExpanded((v) => !v)}
+                              aria-expanded={expanded}
+                              className="mt-2 inline-flex items-center justify-center min-h-[44px] px-3 text-sm font-semibold text-[var(--purple-deep)] hover:underline"
+                            >
+                              {expanded ? t("testimonials.readLess") : t("testimonials.readMore")}
+                            </button>
+                          )}
+                        </article>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
           ) : (
-            <div className="mx-auto max-w-[800px] rounded-2xl bg-[var(--white)] border border-[var(--hairline)] p-6 sm:p-8 text-center">
-              <div className="inline-flex items-center gap-2 rounded-full bg-[var(--mist)] border border-[var(--hairline)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)]">
-                <GoogleGIcon className="w-4 h-4" />
-                <span>{t("testimonials.verifiedGoogle")}</span>
+            <div className="pt-10">
+              <div className="bg-[#f7f8fa] border border-[var(--hairline)] rounded-2xl pt-12 pb-8 px-6 sm:px-8 text-center shadow-[var(--shadow-sm)]">
+                <div className="w-[68px] h-[68px] mx-auto -mt-20 mb-4 rounded-full bg-white border border-[var(--hairline)] shadow-sm flex items-center justify-center">
+                  <GoogleGIcon className="w-7 h-7" />
+                </div>
+                <p className="text-[17px] font-bold text-[var(--ink)]">
+                  Dr. Shahnawaz F Shah
+                </p>
+                <p className="mt-1 text-xs sm:text-[13px] text-[#595668]">
+                  {t("testimonials.verifiedGoogle")}
+                </p>
+                <p className="mt-4 text-[15px] leading-relaxed text-[var(--ink)]/85">
+                  {t("testimonials.emptyNotice")}
+                </p>
               </div>
-              <p className="mt-3 text-[15px] text-[var(--grey)] max-w-xl mx-auto leading-relaxed">
-                {t("testimonials.emptyNotice")}
-              </p>
             </div>
           )}
-        </div>
 
-        {/* Google Review CTA Bar */}
-        <div className="mt-10 text-center max-w-2xl mx-auto">
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          {/* 4. Segmented Progress / Pagination Bar */}
+          {totalReviews > 1 && (
+            <div
+              className="mt-5 flex items-center justify-center gap-1.5"
+              role="tablist"
+              aria-label="Review pagination"
+            >
+              {segmentIndices.map((idx) => {
+                const active = idx === safeIndex;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    aria-label={`Review ${idx + 1} of ${totalReviews}`}
+                    onClick={() => goTo(idx)}
+                    className="min-h-[44px] px-1 flex items-center justify-center"
+                  >
+                    <span
+                      className={`block h-1.5 rounded-full transition-all ${
+                        active ? "w-7 bg-[var(--ink)]" : "w-4 bg-[#d4d4dc] hover:bg-[#9e9ea9]"
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* 5. Google Rating Summary & Review CTA */}
+          <div className="mt-7 text-center">
+            {averageRating !== null && totalCount !== null && (
+              <p className="text-sm sm:text-[15px] text-[#595668] mb-5">
+                <strong className="font-semibold text-[var(--ink)]">Google</strong> rating score:{" "}
+                <strong className="font-semibold text-[var(--ink)]">{averageRating}</strong> of 5,
+                based on{" "}
+                <strong className="font-semibold text-[var(--ink)]">{totalCount} reviews</strong>
+              </p>
+            )}
+
             <Button
               label={t("testimonials.writeReview")}
               href={GOOGLE_REVIEW_URL}
@@ -342,17 +424,11 @@ export default function OurTestimonials() {
               newTab
               icon={<GoogleGIcon className="w-4 h-4" />}
             />
-            <Button
-              label={t("testimonials.viewAllGoogle")}
-              href={GOOGLE_REVIEW_URL}
-              variant="outline"
-              size="lg"
-              newTab
-            />
+
+            <p className="mt-4 text-xs sm:text-[13px] text-[#595668] leading-relaxed">
+              {t("testimonials.disclaimer")}
+            </p>
           </div>
-          <p className="mt-4 text-xs sm:text-[13px] text-[var(--grey)] leading-relaxed">
-            {t("testimonials.disclaimer")}
-          </p>
         </div>
       </div>
     </section>

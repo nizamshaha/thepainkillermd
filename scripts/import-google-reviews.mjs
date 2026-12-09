@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Import verified Google Business Profile reviews from a JSON or CSV export
- * and write them sorted Oldest -> Latest into src/data/googleReviews.ts.
+ * Import verified Google Business Profile / Google Takeout reviews from a JSON or CSV export
+ * into src/data/googleReviews.json, deduplicating and sorting Oldest -> Latest.
  *
  * Usage:
  *   node scripts/import-google-reviews.mjs path/to/reviews.json
@@ -24,19 +24,6 @@ if (!fs.existsSync(resolvedInput)) {
 }
 
 const STAR_MAP = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
-
-function toInitials(name) {
-  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "GP";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-function formatDisplayDate(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "Verified";
-  return d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-}
 
 function parseRating(raw) {
   if (typeof raw === "number") return Math.min(5, Math.max(1, Math.round(raw)));
@@ -112,15 +99,18 @@ function normalizeEntry(entry, idx) {
   const text = String(entry.text || entry.comment || entry.review || "").trim();
   if (!text) return null;
 
+  const avatarUrl =
+    entry.avatarUrl || entry.reviewer?.profilePhotoUrl || undefined;
+  const reviewUrl = entry.reviewUrl || entry.url || undefined;
+
   return {
     id: String(entry.id || entry.reviewId || `google-review-${idx + 1}`),
     authorName,
-    authorInitials: toInitials(authorName),
+    ...(avatarUrl ? { avatarUrl: String(avatarUrl).trim() } : {}),
     rating: parseRating(entry.rating ?? entry.starRating),
-    publishedAt,
-    displayDate: formatDisplayDate(publishedAt),
     text,
-    verifiedSource: "Google",
+    publishedAt,
+    ...(reviewUrl ? { reviewUrl: String(reviewUrl).trim() } : {}),
   };
 }
 
@@ -133,54 +123,19 @@ if (resolvedInput.toLowerCase().endsWith(".csv")) {
   rawItems = Array.isArray(parsed) ? parsed : parsed.reviews || [];
 }
 
+// Deduplicate by id or (authorName + publishedAt)
+const seen = new Set();
 const normalized = rawItems
   .map(normalizeEntry)
   .filter(Boolean)
+  .filter((item) => {
+    const key = `${item.id}::${item.authorName.toLowerCase()}::${item.publishedAt}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  })
   .sort((a, b) => new Date(a.publishedAt).getTime() - new Date(b.publishedAt).getTime());
 
-const outPath = path.resolve("src/data/googleReviews.ts");
-const serialized = JSON.stringify(normalized, null, 2);
-
-const output = `export interface GoogleReview {
-  id: string;
-  authorName: string;
-  authorInitials: string;
-  rating: 1 | 2 | 3 | 4 | 5;
-  publishedAt: string; // ISO date "YYYY-MM-DD"
-  displayDate: string; // e.g. "Jun 2022", "Nov 2024", "Dec 2026"
-  relativeTime?: string;
-  text: string;
-  verifiedSource: "Google";
-}
-
-export interface GoogleReviewsPayload {
-  reviews: GoogleReview[];
-  rating: number | null;
-  userRatingCount: number | null;
-  source: "places-api" | "local";
-}
-
-export type ReviewSortOrder = "oldest" | "latest";
-
-export const GOOGLE_REVIEW_URL = "https://g.page/r/CX-ZkkdVFpbyEBE/review";
-
-export function sortReviewsChronologically(
-  list: GoogleReview[],
-  order: ReviewSortOrder = "oldest"
-): GoogleReview[] {
-  return [...list].sort((a, b) => {
-    const diff = new Date(a.publishedAt).getTime() - new Date(b.publishedAt).getTime();
-    return order === "oldest" ? diff : -diff;
-  });
-}
-
-const rawGoogleReviews: GoogleReview[] = ${serialized};
-
-export const googleReviews: GoogleReview[] = sortReviewsChronologically(
-  rawGoogleReviews,
-  "oldest"
-);
-`;
-
-fs.writeFileSync(outPath, output, "utf8");
-console.log(`Imported ${normalized.length} verified reviews (sorted Oldest -> Latest) into ${outPath}`);
+const outPath = path.resolve("src/data/googleReviews.json");
+fs.writeFileSync(outPath, `${JSON.stringify(normalized, null, 2)}\n`, "utf8");
+console.log(`Imported ${normalized.length} deduplicated reviews (Oldest -> Latest) into ${outPath}`);
