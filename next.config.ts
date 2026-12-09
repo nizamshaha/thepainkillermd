@@ -5,7 +5,7 @@ const cspHeader = `
   script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   font-src 'self' https://fonts.gstatic.com data:;
-  img-src 'self' data: blob: https://images.unsplash.com https://i.ytimg.com;
+  img-src 'self' data: blob: https://images.unsplash.com https://i.ytimg.com https://lh3.googleusercontent.com;
   frame-src 'self' https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com;
   connect-src 'self' https://va.vercel-scripts.com https://vitals.vercel-insights.com;
   object-src 'none';

@@ -32,12 +32,13 @@
     "displayDate": "May 2024"
   },
   {
-    "id": "google-review-5",
-    "authorName": "Verified Google Patient",
+    "id": "google-review-purushottam",
+    "authorName": "purushottam jagadale",
+    "avatarUrl": "https://lh3.googleusercontent.com/a-/ALV-UjVAKMhnab_419vgXLuFldGkT9IVVldcAqxaUJzf0VCZc8XK2ATL=w36-h36-p-rp-mo-br100",
     "rating": 5,
-    "text": "Dr. Shahnawaz has Given me an Epidural Steroid Injection I felt 70% Relief and after 2nd week I felt 80% relief.",
+    "text": "Dr. Shahnawaz has Given me an Epidural Steroid Injection. I felt 70% Relief and after 2nd week I felt 80% relief. He gave me a chance to get back to my normal life and further to start required core muscles exercise so to avoid it happening again. His Expertise and practice is really appreciable in Pain management procedures. He is the best Dr. I will suggest for patients in severe pain before going for an option of Surgery.",
     "publishedAt": "2025-08-15",
-    "displayDate": "Aug 2025"
+    "displayDate": "a year ago"
   },
   {
     "id": "google-review-6",
@@ -56,12 +57,30 @@
     "displayDate": "Aug 2025"
   },
   {
+    "id": "google-review-jubaida",
+    "authorName": "JUBAIDA SHAIKH",
+    "avatarUrl": "https://lh3.googleusercontent.com/a/ACg8ocLeM486hezJdiQZW4VzL0Vemu1ti2d0WSgwWQKGPXAPTFhP=w36-h36-p-rp-mo-br100",
+    "rating": 5,
+    "text": "Very Good knowledge also very good investigation method follow. My headcath problem from last 20 year. After treatment of Shananawaj Sir is completely removed. Previous I have 2-3 doctors treatment ment taken but not get solutions. Thanks Shananawaj Sir",
+    "publishedAt": "2025-10-01",
+    "displayDate": "Edited a year ago"
+  },
+  {
     "id": "google-review-8",
     "authorName": "Verified Google Patient",
     "rating": 5,
     "text": "Had great experience with sir. Very talented and experienced.i would highly recommend for chronic pain.",
     "publishedAt": "2026-06-15",
     "displayDate": "Jun 2026"
+  },
+  {
+    "id": "google-review-tasneem",
+    "authorName": "Tasneem Shaikh",
+    "avatarUrl": "https://lh3.googleusercontent.com/a/ACg8ocIFpVwXuY2hqh7jagQlUqAqzuw7MFe9N2bkYZsYk9JU6hqOgA=w36-h36-p-rp-mo-br100",
+    "rating": 5,
+    "text": "I have been dealing with calf muscle pain for years, and Dr. Shahnawaz Shah truly gave me my life back. He listened to my concerns, properly diagnosed the issue, and explained my treatment options thoroughly. After receiving treatment my pain has significantly decreased, and I can finally enjoy my daily activities again. Thank you sir..",
+    "publishedAt": "2026-07-01",
+    "displayDate": "5 months ago"
   },
   {
     "id": "google-review-9",
@@ -72,11 +91,21 @@
     "displayDate": "Jul 2026"
   },
   {
-    "id": "google-review-10",
-    "authorName": "Verified Google Patient",
+    "id": "google-review-krunal",
+    "authorName": "Krunal avaiya",
+    "avatarUrl": "https://lh3.googleusercontent.com/a/ACg8ocI4tHDbmx0-ojdZ1E1jZOZ81HjN6CtsqqjlIFA8VPuKyVMSMQ=w36-h36-p-rp-mo-br100",
     "rating": 5,
-    "text": "I had cervical disc because of which I had severe pain in right hand &neck.. Took many treatment, but not relieved.. Then my family doctor sent me to Unity hospital to consult Dr Shahnawaz, he explained the problem & solution to me.",
-    "publishedAt": "2026-08-15",
-    "displayDate": "Aug 2026"
+    "text": "I had cervical disc because of which I had severe pain in right hand &neck.. Took many treatment, but not relieved.. Then my family doctor sent me to Unity hospital to consult Dr Shahnawaz, he explained the problem & solution to me. I took injection in my neck.. Now I am 100% pain free. He is vey kind & listen to every problem. Best Pain Management doctor in Surat",
+    "publishedAt": "2026-09-01",
+    "displayDate": "3 months ago"
+  },
+  {
+    "id": "google-review-nishi",
+    "authorName": "Nishi Agarwal",
+    "avatarUrl": "https://lh3.googleusercontent.com/a/ACg8ocJYZNqaElY_UDmzja7rmzPD6Yd7eWU3Ayez1Bf6WUemt1rZYPI=w36-h36-p-rp-mo-br100",
+    "rating": 5,
+    "text": "Excellent experience! Dr. Shahnawaz is very polite, humble and knowledgeable. He listens to patients very patiently and explains everything in a clear and simple way. The treatment experience was really good. I am very satisfied and would highly recommend Dr. Shahnawaz Pain Management Centre to everyone. Thank you for the wonderful care!",
+    "publishedAt": "2026-11-26",
+    "displayDate": "2 weeks ago"
   }
 ]

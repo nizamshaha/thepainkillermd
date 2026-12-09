@@ -419,8 +419,8 @@ export default function OurTestimonials() {
               </div>
             )}
 
-            {/* Pill-Shaped Progress Indicators */}
-            {totalReviews > 1 && (
+            {/* Pill-Shaped Progress Indicators (or compact linear progress bar for 16+ reviews) */}
+            {totalReviews > 1 && totalReviews <= 15 && (
               <div
                 className="mt-4 px-3 flex items-center justify-center flex-wrap gap-1.5"
                 role="tablist"
@@ -448,6 +448,19 @@ export default function OurTestimonials() {
                     </button>
                   );
                 })}
+              </div>
+            )}
+            {totalReviews > 15 && (
+              <div className="mt-4 px-3 flex flex-col items-center gap-1.5">
+                <div className="w-full max-w-[260px] h-[5px] bg-[#cbd5e1] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-[#0f3d56] rounded-full transition-[width] duration-300"
+                    style={{ width: `${((safeIndex + 1) / totalReviews) * 100}%` }}
+                  />
+                </div>
+                <span className="text-xs font-semibold text-[#475569]">
+                  Review {safeIndex + 1} of {totalReviews}
+                </span>
               </div>
             )}
 
