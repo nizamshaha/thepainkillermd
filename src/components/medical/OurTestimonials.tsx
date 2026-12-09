@@ -174,14 +174,14 @@ export default function OurTestimonials() {
   const goPrev = useCallback(() => goTo(safeIndex - 1), [goTo, safeIndex]);
   const goNext = useCallback(() => goTo(safeIndex + 1), [goTo, safeIndex]);
 
-  // Auto-advance every 4.5 seconds on both desktop and mobile unless paused, expanded, or reduced-motion
+  // Auto-advance every 2 seconds on both desktop and mobile unless paused, expanded, or reduced-motion
   useEffect(() => {
     if (totalReviews <= 1 || isExpanded || isInteracting || prefersReducedMotion) {
       return;
     }
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % totalReviews);
-    }, 4500);
+    }, 2000);
     return () => window.clearInterval(timer);
   }, [totalReviews, isExpanded, isInteracting, prefersReducedMotion]);
 
