@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
-import { googleReviews, type GoogleReview, type GoogleReviewsPayload } from "@/data/googleReviews";
+import {
+  googleReviews,
+  sortReviewsChronologically,
+  type GoogleReview,
+  type GoogleReviewsPayload,
+} from "@/data/googleReviews";
 
 export const revalidate = 3600;
 
 interface PlacesReview {
   name?: string;
   rating?: number;
+  publishTime?: string;
   relativePublishTimeDescription?: string;
   text?: { text?: string };
   originalText?: { text?: string };
@@ -25,13 +31,19 @@ function toInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+function formatDisplayDate(isoDate: string): string {
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return "Verified";
+  return d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 export async function GET() {
   const apiKey = process.env.GOOGLE_PLACES_API_KEY;
   const placeId = process.env.GOOGLE_PLACE_ID;
 
   if (!apiKey || !placeId) {
     const fallback: GoogleReviewsPayload = {
-      reviews: googleReviews,
+      reviews: sortReviewsChronologically(googleReviews, "oldest"),
       rating: null,
       userRatingCount: null,
       source: "local",
@@ -66,22 +78,34 @@ export async function GET() {
         const authorName = r.authorAttribution?.displayName?.trim() || "Google Reviewer";
         const rawRating = Math.round(r.rating ?? 5);
         const clampedRating = Math.min(5, Math.max(1, rawRating)) as 1 | 2 | 3 | 4 | 5;
+        const publishedAt = r.publishTime
+          ? r.publishTime.slice(0, 10)
+          : new Date().toISOString().slice(0, 10);
         return {
           id: r.name || `places-review-${idx}`,
           authorName,
           authorInitials: toInitials(authorName),
           rating: clampedRating,
-          relativeTime: r.relativePublishTimeDescription || "Verified on Google",
+          publishedAt,
+          displayDate: formatDisplayDate(publishedAt),
+          relativeTime: r.relativePublishTimeDescription || undefined,
           text: (r.text?.text || r.originalText?.text || "").trim(),
           verifiedSource: "Google",
         };
       });
 
+    // Standard Places API caps at 5 reviews; prefer full local export when it has more entries
+    const useLocal = googleReviews.length > mapped.length || mapped.length === 0;
+    const reviews = sortReviewsChronologically(
+      useLocal ? googleReviews : mapped,
+      "oldest"
+    );
+
     const payload: GoogleReviewsPayload = {
-      reviews: mapped.length > 0 ? mapped : googleReviews,
+      reviews,
       rating: typeof data.rating === "number" ? data.rating : null,
       userRatingCount: typeof data.userRatingCount === "number" ? data.userRatingCount : null,
-      source: mapped.length > 0 ? "places-api" : "local",
+      source: useLocal ? "local" : "places-api",
     };
 
     return NextResponse.json(payload, {
@@ -91,7 +115,7 @@ export async function GET() {
     });
   } catch {
     const fallback: GoogleReviewsPayload = {
-      reviews: googleReviews,
+      reviews: sortReviewsChronologically(googleReviews, "oldest"),
       rating: null,
       userRatingCount: null,
       source: "local",

@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Button from "@/components/ui/Button";
 import { useT } from "@/lib/useT";
 import {
   GOOGLE_REVIEW_URL,
   googleReviews as initialReviews,
+  sortReviewsChronologically,
   type GoogleReview,
   type GoogleReviewsPayload,
+  type ReviewSortOrder,
 } from "@/data/googleReviews";
 
 function GoogleGIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -57,6 +59,8 @@ function StarRow({ rating }: { rating: number }) {
 }
 
 function ReviewCard({ review }: { review: GoogleReview }) {
+  const dateBadge = review.displayDate || review.relativeTime || "Verified";
+
   return (
     <article className="bg-[var(--white)] border border-[var(--hairline)] rounded-2xl p-6 shrink-0 w-[85vw] max-w-[340px] sm:w-[340px] flex flex-col justify-between shadow-[var(--shadow-sm)] snap-start">
       <div>
@@ -72,9 +76,11 @@ function ReviewCard({ review }: { review: GoogleReview }) {
               <p className="text-[15px] font-semibold text-[var(--ink)] truncate">
                 {review.authorName}
               </p>
-              <p className="text-xs text-[var(--grey)] truncate">
-                {review.relativeTime} · {review.verifiedSource}
-              </p>
+              <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--grey)]">
+                <time dateTime={review.publishedAt}>{dateBadge}</time>
+                <span aria-hidden="true">·</span>
+                <span>{review.verifiedSource}</span>
+              </div>
             </div>
           </div>
           <span
@@ -102,6 +108,7 @@ export default function OurTestimonials() {
   const [reviews, setReviews] = useState<GoogleReview[]>(initialReviews);
   const [rating, setRating] = useState<number | null>(null);
   const [userRatingCount, setUserRatingCount] = useState<number | null>(null);
+  const [sortOrder, setSortOrder] = useState<ReviewSortOrder>("oldest");
   const [isPaused, setIsPaused] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
 
@@ -125,6 +132,14 @@ export default function OurTestimonials() {
     };
   }, []);
 
+  const sortedReviews = useMemo(
+    () => sortReviewsChronologically(reviews, sortOrder),
+    [reviews, sortOrder]
+  );
+
+  // Scale animation duration smoothly (~5.5s per card) regardless of list size
+  const marqueeDurationSeconds = Math.max(24, Math.round(sortedReviews.length * 5.5));
+
   const scrollByCard = (direction: -1 | 1) => {
     setIsPaused(true);
     const el = viewportRef.current;
@@ -133,7 +148,7 @@ export default function OurTestimonials() {
     el.scrollBy({ left: direction * step, behavior: "smooth" });
   };
 
-  const hasReviews = reviews.length > 0;
+  const hasReviews = sortedReviews.length > 0;
 
   return (
     <section
@@ -183,19 +198,46 @@ export default function OurTestimonials() {
           </figcaption>
         </figure>
 
-        {/* Below the Doctor's Photo — Auto-Scrolling Google Reviews Strip */}
+        {/* Below the Doctor's Photo — Chronological Auto-Scrolling Google Reviews Strip */}
         <div className="mt-12 sm:mt-14">
           {hasReviews ? (
             <div
               className="reviews-marquee-wrap"
               onTouchStart={() => setIsPaused(true)}
             >
-              {/* Accessible Controls */}
-              <div className="flex items-center justify-between gap-3 mb-4 max-w-[800px] mx-auto">
-                <div className="inline-flex items-center gap-2 text-xs font-medium text-[var(--grey)]">
-                  <GoogleGIcon className="w-4 h-4" />
-                  <span>{t("testimonials.verifiedGoogle")}</span>
+              {/* Sort Pill & Accessible Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4 max-w-[800px] mx-auto">
+                <div
+                  className="inline-flex items-center rounded-full bg-[var(--white)] border border-[var(--hairline)] p-1"
+                  role="group"
+                  aria-label={t("testimonials.sortLabel")}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSortOrder("oldest")}
+                    aria-pressed={sortOrder === "oldest"}
+                    className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold transition-colors ${
+                      sortOrder === "oldest"
+                        ? "bg-[var(--purple)] text-white"
+                        : "text-[var(--grey)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {t("testimonials.sortOldest")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSortOrder("latest")}
+                    aria-pressed={sortOrder === "latest"}
+                    className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold transition-colors ${
+                      sortOrder === "latest"
+                        ? "bg-[var(--purple)] text-white"
+                        : "text-[var(--grey)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {t("testimonials.sortLatest")}
+                  </button>
                 </div>
+
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -260,12 +302,15 @@ export default function OurTestimonials() {
                     isPaused ? "overflow-x-auto snap-x snap-proximity" : "overflow-hidden"
                   }`}
                 >
-                  <div className={`reviews-marquee-track ${isPaused ? "is-paused" : ""}`}>
-                    {reviews.map((review) => (
+                  <div
+                    className={`reviews-marquee-track ${isPaused ? "is-paused" : ""}`}
+                    style={{ animationDuration: `${marqueeDurationSeconds}s` }}
+                  >
+                    {sortedReviews.map((review) => (
                       <ReviewCard key={review.id} review={review} />
                     ))}
                     <div className="reviews-marquee-duplicate flex gap-4" aria-hidden="true">
-                      {reviews.map((review) => (
+                      {sortedReviews.map((review) => (
                         <ReviewCard key={`dup-${review.id}`} review={review} />
                       ))}
                     </div>

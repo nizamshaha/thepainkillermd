@@ -2103,6 +2103,24 @@ export const translations: TranslationSet = {
     mr: "रुग्णांचे अनुभव वैयक्तिक प्रवास दर्शवतात. वैद्यकीय परिणाम स्थिती आणि तपासणीनुसार बदलतात.",
     gu: "દર્દીઓના અનુભવો વ્યક્તિગત પ્રવાસ દર્શાવે છે. ક્લિનિકલ પરિણામો સ્થિતિ અને મૂલ્યાંકન મુજબ બદલાય છે.",
   },
+  "testimonials.sortLabel": {
+    en: "Sort reviews",
+    hi: "समीक्षा क्रम",
+    mr: "अभिप्राय क्रम",
+    gu: "સમીક્ષા ક્રમ",
+  },
+  "testimonials.sortOldest": {
+    en: "Oldest to Latest",
+    hi: "सबसे पुरानी से नवीनतम",
+    mr: "जुन्यापासून नवीनपर्यंत",
+    gu: "જૂનાથી નવા",
+  },
+  "testimonials.sortLatest": {
+    en: "Latest First",
+    hi: "नवीनतम पहले",
+    mr: "नवीन प्रथम",
+    gu: "નવા પહેલા",
+  },
 };
 
 export interface LocaleConfig {
