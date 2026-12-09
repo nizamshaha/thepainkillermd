@@ -2023,6 +2023,86 @@ export const translations: TranslationSet = {
     mr: "हे शैक्षणिक साधन केवळ माहितीच्या उद्देशाने आहे. हा वैद्यकीय सल्ला, निदान किंवा उपचार नाही. नेहमी पात्र आरोग्य तज्ज्ञांचा सल्ला घ्या.",
     gu: "આ શૈક્ષણિક સાધન ફક્ત માહિતીના હેતુ માટે છે. તે તબીબી સલાહ, નિદાન કે સારવાર નથી. હંમેશા યોગ્ય તબીબની સલાહ લો.",
   },
+
+  // Our Testimonials (Google Reviews Section)
+  "testimonials.kicker": {
+    en: "Patient Voices",
+    hi: "रोगी अनुभव",
+    mr: "रुग्णांचे अनुभव",
+    gu: "દર્દીઓના અનુભવો",
+  },
+  "testimonials.title": {
+    en: "Our Testimonials",
+    hi: "हमारे प्रशंसापत्र",
+    mr: "आमचे अभिप्राय",
+    gu: "અમારા પ્રતિસાદ",
+  },
+  "testimonials.subtitle": {
+    en: "Verified feedback from patients treated by Dr. Shahnawaz F Shah at The Painkiller MD clinic in Surat.",
+    hi: "सूरत स्थित द पेनकिलर एमडी क्लिनिक में डॉ. शहनवाज़ एफ शाह द्वारा उपचारित रोगियों की सत्यापित प्रतिक्रिया।",
+    mr: "सुरत येथील द पेनकिलर एमडी क्लिनिकमध्ये डॉ. शहनवाझ एफ शाह यांच्याकडून उपचार घेतलेल्या रुग्णांचा सत्यापित अभिप्राय.",
+    gu: "સુરત સ્થિત ધ પેઈનકિલર એમડી ક્લિનિકમાં ડૉ. શહનવાઝ એફ શાહ દ્વારા સારવાર પામેલા દર્દીઓનો ચકાસાયેલ પ્રતિસાદ.",
+  },
+  "testimonials.doctorCredentials": {
+    en: "MBBS, MD (Anaesthesiology), FIAPM, FCPM, FPM — Interventional Spine & Pain Physician, Surat",
+    hi: "MBBS, MD (एनेस्थिसियोलॉजी), FIAPM, FCPM, FPM — इंटरवेंशनल स्पाइन एवं पेन फिजिशियन, सूरत",
+    mr: "MBBS, MD (अॅनेस्थेसिओलॉजी), FIAPM, FCPM, FPM — इंटरव्हेंशनल स्पाइन व पेन फिजिशियन, सुरत",
+    gu: "MBBS, MD (એનેસ્થેસિયોલોજી), FIAPM, FCPM, FPM — ઇન્ટરવેન્શનલ સ્પાઇન અને પેઇન ફિઝિશિયન, સુરત",
+  },
+  "testimonials.verifiedGoogle": {
+    en: "Verified Patient Feedback on Google",
+    hi: "Google पर सत्यापित रोगी प्रतिक्रिया",
+    mr: "Google वर सत्यापित रुग्ण अभिप्राय",
+    gu: "Google પર ચકાસાયેલ દર્દી પ્રતિસાદ",
+  },
+  "testimonials.pause": {
+    en: "Pause reviews",
+    hi: "समीक्षाएँ रोकें",
+    mr: "अभिप्राय थांबवा",
+    gu: "સમીક્ષાઓ થોભાવો",
+  },
+  "testimonials.play": {
+    en: "Play reviews",
+    hi: "समीक्षाएँ चलाएँ",
+    mr: "अभिप्राय सुरू करा",
+    gu: "સમીક્ષાઓ ચલાવો",
+  },
+  "testimonials.prev": {
+    en: "Previous review",
+    hi: "पिछली समीक्षा",
+    mr: "मागील अभिप्राय",
+    gu: "પાછલી સમીક્ષા",
+  },
+  "testimonials.next": {
+    en: "Next review",
+    hi: "अगली समीक्षा",
+    mr: "पुढील अभिप्राय",
+    gu: "આગળની સમીક્ષા",
+  },
+  "testimonials.writeReview": {
+    en: "Write a Google Review",
+    hi: "Google समीक्षा लिखें",
+    mr: "Google अभिप्राय लिहा",
+    gu: "Google સમીક્ષા લખો",
+  },
+  "testimonials.viewAllGoogle": {
+    en: "View All Reviews on Google",
+    hi: "Google पर सभी समीक्षाएँ देखें",
+    mr: "Google वर सर्व अभिप्राय पहा",
+    gu: "Google પર બધી સમીક્ષાઓ જુઓ",
+  },
+  "testimonials.emptyNotice": {
+    en: "Read verified patient reviews directly on our Google Business Profile or share your own recovery experience.",
+    hi: "हमारी Google बिज़नेस प्रोफ़ाइल पर सीधे सत्यापित रोगी समीक्षाएँ पढ़ें या अपना अनुभव साझा करें।",
+    mr: "आमच्या Google बिझनेस प्रोफाइलवर थेट सत्यापित रुग्ण अभिप्राय वाचा किंवा तुमचा अनुभव शेअर करा.",
+    gu: "અમારા Google બિઝનેસ પ્રોફાઇલ પર સીધા જ ચકાસાયેલ દર્દીઓની સમીક્ષાઓ વાંચો અથવા તમારો અનુભવ શેર કરો.",
+  },
+  "testimonials.disclaimer": {
+    en: "Patient experiences reflect individual journeys. Clinical outcomes vary by condition and evaluation.",
+    hi: "रोगियों के अनुभव व्यक्तिगत यात्रा को दर्शाते हैं। नैदानिक परिणाम स्थिति और मूल्यांकन के अनुसार भिन्न होते हैं।",
+    mr: "रुग्णांचे अनुभव वैयक्तिक प्रवास दर्शवतात. वैद्यकीय परिणाम स्थिती आणि तपासणीनुसार बदलतात.",
+    gu: "દર્દીઓના અનુભવો વ્યક્તિગત પ્રવાસ દર્શાવે છે. ક્લિનિકલ પરિણામો સ્થિતિ અને મૂલ્યાંકન મુજબ બદલાય છે.",
+  },
 };
 
 export interface LocaleConfig {

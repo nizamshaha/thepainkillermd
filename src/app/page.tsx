@@ -6,6 +6,7 @@ import PainWizard from "@/components/medical/PainWizard";
 import NervePathway from "@/components/medical/svgs/NervePathway";
 import SpinalStenosis from "@/components/medical/svgs/SpinalStenosis";
 import WatchAndLearn from "@/components/medical/WatchAndLearn";
+import OurTestimonials from "@/components/medical/OurTestimonials";
 import HumanBody3DViewer from "@/components/medical/HumanBody3DViewer";
 // import PainNavigator from "@/components/medical/PainNavigator";
 import Image from "next/image";
@@ -286,6 +287,7 @@ export default function Home() {
       </section>
 
       <WatchAndLearn />
+      <OurTestimonials />
       <PainWizard />
 
       {/* ================= CLINIC JOURNEY ================= */}
