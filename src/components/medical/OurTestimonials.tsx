@@ -240,7 +240,7 @@ export default function OurTestimonials() {
         <div className="reveal mx-auto max-w-lg rounded-2xl overflow-hidden border border-[var(--purple)]/20 bg-[var(--white)] shadow-[var(--shadow-md)]">
           <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--lavender)]/30">
             <Image
-              src="/images/dr-shah-testimonials.png"
+              src="/images/Dr.Shahnavaz_1.png"
               alt="Dr. Shahnawaz F Shah, Interventional Spine & Pain Physician"
               width={2336}
               height={1752}
