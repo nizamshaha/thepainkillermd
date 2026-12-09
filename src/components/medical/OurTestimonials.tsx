@@ -369,7 +369,7 @@ export default function OurTestimonials() {
             className="w-full min-w-0 flex-1 select-none focus-visible:outline-2 focus-visible:outline-[#0f766e] focus-visible:outline-offset-4 rounded-2xl"
           >
             {totalReviews > 0 ? (
-              <div className="relative w-full">
+              <div className="relative w-full lg:px-14">
                 {totalReviews > 1 && (
                   <>
                     <button
@@ -408,7 +408,7 @@ export default function OurTestimonials() {
                       const isLong = review.text.length > 170;
                       const expanded = isExpanded && idx === safeIndex;
                       return (
-                        <div key={review.id} className="flex-[0_0_100%] max-w-full px-2 lg:px-[22px] flex">
+                        <div key={review.id} className="box-border flex-[0_0_100%] max-w-full px-1 flex">
                           <article className="relative w-full min-h-[230px] bg-[#f4f6f8] rounded-2xl pt-[52px] pb-7 px-6 lg:pt-[54px] lg:pb-8 lg:px-11 text-center flex flex-col items-center border border-[#0f172a]/[0.06] shadow-[0_4px_16px_rgba(15,23,42,0.04)] hover:shadow-[0_10px_26px_rgba(15,23,42,0.07)] transition-shadow">
                             <ReviewerAvatar review={review} />
 
