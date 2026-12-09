@@ -7,6 +7,7 @@ export interface GoogleReview {
   rating: 1 | 2 | 3 | 4 | 5;
   text: string;
   publishedAt: string; // ISO date "YYYY-MM-DD"
+  displayDate?: string;
   reviewUrl?: string;
 }
 
@@ -18,6 +19,11 @@ export interface GoogleReviewsPayload {
 }
 
 export const GOOGLE_REVIEW_URL = "https://g.page/r/CX-ZkkdVFpbyEBE/review";
+export const GOOGLE_MAPS_URL = "https://maps.google.com/maps?cid=17480183559213980031";
+
+// Verified Google Business Profile totals for Dr Shahnawaz Pain Management Centre, Surat
+export const VERIFIED_PROFILE_RATING = 5.0;
+export const VERIFIED_PROFILE_REVIEW_COUNT = 71;
 
 export function sortReviewsChronologically(list: GoogleReview[]): GoogleReview[] {
   return [...list].sort(
@@ -26,6 +32,7 @@ export function sortReviewsChronologically(list: GoogleReview[]): GoogleReview[]
 }
 
 export function getInitials(name: string): string {
+  if (name.trim().toLowerCase() === "verified google patient") return "GP";
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "GP";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();

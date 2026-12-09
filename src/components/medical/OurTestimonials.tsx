@@ -6,9 +6,12 @@ import { useT } from "@/lib/useT";
 import {
   formatRelativeTime,
   getInitials,
+  GOOGLE_MAPS_URL,
   GOOGLE_REVIEW_URL,
   googleReviews as initialReviews,
   sortReviewsChronologically,
+  VERIFIED_PROFILE_RATING,
+  VERIFIED_PROFILE_REVIEW_COUNT,
   type GoogleReview,
   type GoogleReviewsPayload,
 } from "@/data/googleReviews";
@@ -182,14 +185,14 @@ export default function OurTestimonials() {
     return () => window.clearInterval(timer);
   }, [totalReviews, isExpanded, isInteracting, prefersReducedMotion]);
 
-  // Dynamic rating summary (never hardcoded)
-  const totalCount = apiReviewCount ?? (totalReviews > 0 ? totalReviews : null);
+  // Dynamic rating summary using verified profile totals or live API values
+  const totalCount =
+    apiReviewCount ?? (totalReviews > 0 ? VERIFIED_PROFILE_REVIEW_COUNT : null);
   const averageRating = useMemo(() => {
     if (apiRating !== null) return apiRating.toFixed(1);
     if (totalReviews === 0) return null;
-    const sum = sortedReviews.reduce((acc, r) => acc + r.rating, 0);
-    return (sum / totalReviews).toFixed(1);
-  }, [apiRating, sortedReviews, totalReviews]);
+    return VERIFIED_PROFILE_RATING.toFixed(1);
+  }, [apiRating, totalReviews]);
 
   const segmentIndices = useMemo(() => {
     if (totalReviews <= 12) {
@@ -364,7 +367,7 @@ export default function OurTestimonials() {
                             </h3>
                             <p className="mb-3 text-[13px] text-[#475569]">
                               <time dateTime={review.publishedAt}>
-                                {formatRelativeTime(review.publishedAt)}
+                                {review.displayDate || formatRelativeTime(review.publishedAt)}
                               </time>
                             </p>
 
@@ -453,9 +456,14 @@ export default function OurTestimonials() {
               <p className="mt-4 px-3 text-center text-[14.5px] leading-[1.55] text-[#334155]">
                 <strong className="font-bold text-[#0f172a]">Google</strong> rating score:{" "}
                 <strong className="font-bold text-[#0f172a]">{averageRating}</strong> of 5, based on{" "}
-                <strong className="font-bold text-[#0f172a]">
+                <a
+                  href={GOOGLE_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-[#0f3d56] underline underline-offset-[3px] hover:text-[#0f766e]"
+                >
                   {totalCount} {totalCount === 1 ? "review" : "reviews"}
-                </strong>
+                </a>
               </p>
             )}
 
