@@ -338,10 +338,22 @@ export default function OurTestimonials() {
             aria-roledescription="carousel"
             aria-label="Google Patient Reviews"
             tabIndex={0}
-            onMouseEnter={() => setIsInteracting(true)}
-            onMouseLeave={() => setIsInteracting(false)}
-            onFocus={() => setIsInteracting(true)}
-            onBlur={() => setIsInteracting(false)}
+            onPointerEnter={(e) => {
+              if (e.pointerType === "mouse") setIsInteracting(true);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") setIsInteracting(false);
+            }}
+            onFocus={(e) => {
+              if (e.target instanceof HTMLElement && e.target.matches(":focus-visible")) {
+                setIsInteracting(true);
+              }
+            }}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setIsInteracting(false);
+              }
+            }}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
