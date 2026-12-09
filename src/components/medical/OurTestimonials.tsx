@@ -15,13 +15,30 @@ import {
   type GoogleReviewsPayload,
 } from "@/data/googleReviews";
 
-function shuffleReviews(list: GoogleReview[]): GoogleReview[] {
-  const copy = [...list];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
+function prioritizeThenRandomizeReviews(list: GoogleReview[]): GoogleReview[] {
+  const priority: GoogleReview[] = [];
+  const others: GoogleReview[] = [];
+
+  for (const r of list) {
+    if (r.rating === 5 && Boolean(r.avatarUrl && r.avatarUrl.trim().length > 0)) {
+      priority.push(r);
+    } else {
+      others.push(r);
+    }
   }
-  return copy;
+
+  // Prioritized reviews: latest first
+  priority.sort(
+    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+  );
+
+  // Remaining reviews: randomized
+  for (let i = others.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [others[i], others[j]] = [others[j], others[i]];
+  }
+
+  return [...priority, ...others];
 }
 
 function GoogleGIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -149,7 +166,7 @@ export default function OurTestimonials() {
       .then((data: GoogleReviewsPayload | null) => {
         if (cancelled || !data) return;
         if (Array.isArray(data.reviews) && data.reviews.length > 0) {
-          setReviews(shuffleReviews(data.reviews));
+          setReviews(prioritizeThenRandomizeReviews(data.reviews));
         }
         if (typeof data.rating === "number") setApiRating(data.rating);
         if (typeof data.userRatingCount === "number") setApiReviewCount(data.userRatingCount);
@@ -179,17 +196,13 @@ export default function OurTestimonials() {
   const goPrev = useCallback(() => goTo(safeIndex - 1), [goTo, safeIndex]);
   const goNext = useCallback(() => goTo(safeIndex + 1), [goTo, safeIndex]);
 
-  // Auto-advance randomly every 2 seconds on both desktop and mobile unless paused, expanded, or reduced-motion
+  // Auto-advance every 2 seconds through prioritized reviews (latest, avatar, 5-star) then randomized others
   useEffect(() => {
     if (totalReviews <= 1 || isExpanded || isInteracting || prefersReducedMotion) {
       return;
     }
     const timer = window.setInterval(() => {
-      setActiveIndex((prev) => {
-        let next = Math.floor(Math.random() * totalReviews);
-        if (next === prev) next = (prev + 1) % totalReviews;
-        return next;
-      });
+      setActiveIndex((prev) => (prev + 1) % totalReviews);
     }, 2000);
     return () => window.clearInterval(timer);
   }, [totalReviews, isExpanded, isInteracting, prefersReducedMotion]);
