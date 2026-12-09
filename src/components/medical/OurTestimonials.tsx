@@ -266,9 +266,9 @@ export default function OurTestimonials() {
         </header>
 
         {/* 2. Responsive Two-Column Layout: Stacked on Mobile, Side-by-Side on Desktop */}
-        <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-11">
+        <div className="flex flex-col lg:flex-row items-center lg:items-start gap-8 lg:gap-11">
           {/* Left (Desktop) / Top (Mobile): Dr. Shahnawaz F Shah Portrait */}
-          <div className="w-full max-w-[340px] lg:w-[34%] lg:max-w-[360px] shrink-0 reveal">
+          <div className="w-full max-w-[340px] lg:w-[34%] lg:max-w-[360px] lg:pt-11 shrink-0 reveal">
             <div
               className="rounded-[20px] p-[6px] overflow-hidden shadow-[0_14px_32px_rgba(15,61,86,0.14)]"
               style={{ background: "linear-gradient(145deg, #0f766e, #0f3d56)" }}
