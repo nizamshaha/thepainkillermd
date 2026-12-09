@@ -491,9 +491,6 @@ export default function OurTestimonials() {
                 {t("testimonials.writeReview")}
               </a>
             </div>
-            <p className="mt-2.5 text-center text-[12.5px] text-[#64748b]">
-              Displayed in chronological order (oldest to latest) &bull; One review at a time
-            </p>
           </div>
         </div>
       </div>
