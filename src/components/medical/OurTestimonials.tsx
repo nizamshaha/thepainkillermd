@@ -15,7 +15,10 @@ import {
   type GoogleReviewsPayload,
 } from "@/data/googleReviews";
 
-function prioritizeThenRandomizeReviews(list: GoogleReview[]): GoogleReview[] {
+function splitAndSortPriority(list: GoogleReview[]): {
+  priority: GoogleReview[];
+  others: GoogleReview[];
+} {
   const priority: GoogleReview[] = [];
   const others: GoogleReview[] = [];
 
@@ -31,6 +34,17 @@ function prioritizeThenRandomizeReviews(list: GoogleReview[]): GoogleReview[] {
   priority.sort(
     (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
   );
+
+  return { priority, others };
+}
+
+function prioritizeReviewsDeterministically(list: GoogleReview[]): GoogleReview[] {
+  const { priority, others } = splitAndSortPriority(list);
+  return [...priority, ...others];
+}
+
+function prioritizeThenRandomizeReviews(list: GoogleReview[]): GoogleReview[] {
+  const { priority, others } = splitAndSortPriority(list);
 
   // Remaining reviews: randomized
   for (let i = others.length - 1; i > 0; i--) {
@@ -140,7 +154,9 @@ function ReviewerAvatar({ review }: { review: GoogleReview }) {
 
 export default function OurTestimonials() {
   const t = useT();
-  const [reviews, setReviews] = useState<GoogleReview[]>(initialReviews);
+  const [reviews, setReviews] = useState<GoogleReview[]>(() =>
+    prioritizeReviewsDeterministically(initialReviews)
+  );
   const [apiRating, setApiRating] = useState<number | null>(null);
   const [apiReviewCount, setApiReviewCount] = useState<number | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
