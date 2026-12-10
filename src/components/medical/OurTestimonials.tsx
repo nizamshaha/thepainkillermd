@@ -9,11 +9,15 @@ import {
   GOOGLE_MAPS_URL,
   GOOGLE_REVIEW_URL,
   googleReviews as initialReviews,
+  mergeAndDeduplicateReviews,
+  normalizeGoogleReview,
   VERIFIED_PROFILE_RATING,
   VERIFIED_PROFILE_REVIEW_COUNT,
   type GoogleReview,
   type GoogleReviewsPayload,
 } from "@/data/googleReviews";
+
+const SYNC_INTERVAL_MS = 600_000; // Re-check for new Google reviews every 10 minutes
 
 function splitAndSortPriority(list: GoogleReview[]): {
   priority: GoogleReview[];
@@ -46,7 +50,6 @@ function prioritizeReviewsDeterministically(list: GoogleReview[]): GoogleReview[
 function prioritizeThenRandomizeReviews(list: GoogleReview[]): GoogleReview[] {
   const { priority, others } = splitAndSortPriority(list);
 
-  // Remaining reviews: randomized
   for (let i = others.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [others[i], others[j]] = [others[j], others[i]];
@@ -177,27 +180,41 @@ export default function OurTestimonials() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/google-reviews")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: GoogleReviewsPayload | null) => {
-        if (cancelled || !data) return;
-        if (Array.isArray(data.reviews) && data.reviews.length > 0) {
-          setReviews(prioritizeThenRandomizeReviews(data.reviews));
-        }
-        if (typeof data.rating === "number") setApiRating(data.rating);
-        if (typeof data.userRatingCount === "number") setApiReviewCount(data.userRatingCount);
-      })
-      .catch(() => {
-        // Silently fall back to local verified reviews
-      });
+
+    const syncReviews = () => {
+      fetch("/api/google-reviews")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: GoogleReviewsPayload | null) => {
+          if (cancelled || !data) return;
+          if (Array.isArray(data.reviews) && data.reviews.length > 0) {
+            const normalized = data.reviews
+              .map((r, i) => normalizeGoogleReview(r, i))
+              .filter((r): r is GoogleReview => r !== null);
+            if (normalized.length > 0) {
+              setReviews((prev) =>
+                prioritizeThenRandomizeReviews(mergeAndDeduplicateReviews(prev, normalized))
+              );
+            }
+          }
+          if (typeof data.rating === "number") setApiRating(data.rating);
+          if (typeof data.userRatingCount === "number") setApiReviewCount(data.userRatingCount);
+        })
+        .catch(() => {
+          // Silently fall back to verified local reviews
+        });
+    };
+
+    syncReviews();
+    const syncTimer = window.setInterval(syncReviews, SYNC_INTERVAL_MS);
+
     return () => {
       cancelled = true;
+      window.clearInterval(syncTimer);
     };
   }, []);
 
-  const sortedReviews = reviews;
-
-  const totalReviews = sortedReviews.length;
+  const displayedReviews = reviews;
+  const totalReviews = displayedReviews.length;
   const safeIndex = totalReviews > 0 ? activeIndex % totalReviews : 0;
 
   const goTo = useCallback(
@@ -212,7 +229,7 @@ export default function OurTestimonials() {
   const goPrev = useCallback(() => goTo(safeIndex - 1), [goTo, safeIndex]);
   const goNext = useCallback(() => goTo(safeIndex + 1), [goTo, safeIndex]);
 
-  // Auto-advance every 2 seconds through prioritized reviews (latest, avatar, 5-star) then randomized others
+  // Auto-advance every 2 seconds on both desktop and mobile unless paused, expanded, or reduced-motion
   useEffect(() => {
     if (totalReviews <= 1 || isExpanded || isInteracting || prefersReducedMotion) {
       return;
@@ -223,7 +240,6 @@ export default function OurTestimonials() {
     return () => window.clearInterval(timer);
   }, [totalReviews, isExpanded, isInteracting, prefersReducedMotion]);
 
-  // Dynamic rating summary using verified profile totals or live API values
   const totalCount =
     apiReviewCount ?? (totalReviews > 0 ? VERIFIED_PROFILE_REVIEW_COUNT : null);
   const averageRating = useMemo(() => {
@@ -303,36 +319,38 @@ export default function OurTestimonials() {
           </p>
         </header>
 
-        {/* 2. Responsive Two-Column Layout: Stacked on Mobile, Side-by-Side on Desktop */}
-        <div className="flex flex-col lg:flex-row items-center lg:items-start gap-8 lg:gap-11">
-          {/* Left (Desktop) / Top (Mobile): Dr. Shahnawaz F Shah Portrait */}
-          <div className="w-full max-w-[340px] lg:w-[34%] lg:max-w-[360px] lg:pt-11 shrink-0 reveal">
+        {/* 2. Aligned Two-Row Desktop Grid (Portrait Frame matches Review Card Top & Bottom) */}
+        <div className="grid grid-cols-1 lg:grid-cols-[0.34fr_0.66fr] lg:gap-x-11 lg:items-stretch">
+          {/* Row 1, Col 1 (Desktop) / Top (Mobile): Framed Doctor Portrait */}
+          <div className="order-1 lg:order-1 w-full max-w-[340px] lg:max-w-none mx-auto lg:pt-11 lg:pb-3 flex flex-col reveal">
             <div
-              className="rounded-[20px] p-[6px] overflow-hidden shadow-[0_14px_32px_rgba(15,61,86,0.14)]"
+              className="rounded-[20px] p-[6px] overflow-hidden shadow-[0_14px_32px_rgba(15,61,86,0.14)] lg:flex-1 lg:h-full"
               style={{ background: "linear-gradient(145deg, #0f766e, #0f3d56)" }}
             >
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[15px] bg-[#e2e8f0]">
+              <div className="relative aspect-[4/3] lg:aspect-auto lg:h-full w-full overflow-hidden rounded-[15px] bg-[#e2e8f0]">
                 <Image
                   src="/images/Dr.Shahnavaz_1.png"
                   alt="Dr. Shahnawaz F Shah, Interventional Spine & Pain Physician"
                   width={2336}
                   height={1752}
-                  sizes="(max-width: 1024px) 340px, 360px"
+                  sizes="(max-width: 1024px) 340px, 380px"
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover object-top"
+                  className="w-full h-full object-cover object-[center_20%]"
                 />
               </div>
             </div>
-            <div className="mt-3 text-center">
-              <p className="text-base font-bold text-[#0f172a]">Dr. Shahnawaz F Shah</p>
-              <p className="mt-0.5 text-[13px] text-[#475569]">
-                Interventional Spine &amp; Pain Physician
-              </p>
-            </div>
           </div>
 
-          {/* Right (Desktop) / Bottom (Mobile): One-at-a-Time Google Review Slider */}
+          {/* Row 2, Col 1 (Desktop) / Below Portrait (Mobile): Doctor Caption */}
+          <div className="order-2 lg:order-3 mt-3 mb-6 lg:mb-0 text-center">
+            <p className="text-base font-bold text-[#0f172a]">Dr. Shahnawaz F Shah</p>
+            <p className="mt-0.5 text-[13px] text-[#475569]">
+              Interventional Spine &amp; Pain Physician
+            </p>
+          </div>
+
+          {/* Row 1, Col 2 (Desktop) / Middle (Mobile): One-at-a-Time Google Review Slider */}
           <div
             role="region"
             aria-roledescription="carousel"
@@ -366,7 +384,7 @@ export default function OurTestimonials() {
                 goNext();
               }
             }}
-            className="w-full min-w-0 flex-1 select-none focus-visible:outline-2 focus-visible:outline-[#0f766e] focus-visible:outline-offset-4 rounded-2xl"
+            className="order-3 lg:order-2 w-full min-w-0 select-none flex flex-col justify-center focus-visible:outline-2 focus-visible:outline-[#0f766e] focus-visible:outline-offset-4 rounded-2xl"
           >
             {totalReviews > 0 ? (
               <div className="relative w-full lg:px-14">
@@ -404,17 +422,17 @@ export default function OurTestimonials() {
                     }`}
                     style={{ transform: `translate3d(-${safeIndex * 100}%, 0, 0)` }}
                   >
-                    {sortedReviews.map((review, idx) => {
+                    {displayedReviews.map((review, idx) => {
                       const isLong = review.text.length > 170;
                       const expanded = isExpanded && idx === safeIndex;
                       return (
                         <div key={review.id} className="box-border flex-[0_0_100%] max-w-full px-1 flex">
-                          <article className="relative w-full min-h-[230px] bg-[#f4f6f8] rounded-2xl pt-[52px] pb-7 px-6 lg:pt-[54px] lg:pb-8 lg:px-11 text-center flex flex-col items-center border border-[#0f172a]/[0.06] shadow-[0_4px_16px_rgba(15,23,42,0.04)] hover:shadow-[0_10px_26px_rgba(15,23,42,0.07)] transition-shadow">
+                          <article className="relative w-full min-h-[260px] lg:min-h-[300px] bg-[#f4f6f8] rounded-2xl pt-[52px] pb-7 px-6 lg:pt-[54px] lg:pb-8 lg:px-11 text-center flex flex-col items-center justify-center border border-[#0f172a]/[0.06] shadow-[0_4px_16px_rgba(15,23,42,0.04)] hover:shadow-[0_10px_26px_rgba(15,23,42,0.07)] transition-shadow">
                             <ReviewerAvatar review={review} />
 
-                            <h3 className="mt-1 mb-0.5 text-base font-bold text-[#0f172a] leading-[1.3]">
+                            <div className="tpmd-reviewer-name mt-1 mb-0.5 text-base font-bold text-[#0f172a] leading-[1.3]">
                               {review.authorName}
-                            </h3>
+                            </div>
                             <p className="mb-3 text-[13px] text-[#475569]">
                               <time dateTime={review.publishedAt}>
                                 {review.displayDate || formatRelativeTime(review.publishedAt)}
@@ -453,14 +471,14 @@ export default function OurTestimonials() {
                 </div>
               </div>
             ) : (
-              <div className="pt-11 pb-3 px-2 lg:px-[22px]">
-                <article className="relative w-full min-h-[230px] bg-[#f4f6f8] rounded-2xl pt-[52px] pb-7 px-6 lg:pt-[54px] lg:pb-8 lg:px-11 text-center flex flex-col items-center border border-[#0f172a]/[0.06] shadow-[0_4px_16px_rgba(15,23,42,0.04)]">
+              <div className="pt-11 pb-3 px-2 lg:px-14">
+                <article className="relative w-full min-h-[260px] bg-[#f4f6f8] rounded-2xl pt-[52px] pb-7 px-6 lg:pt-[54px] lg:pb-8 lg:px-11 text-center flex flex-col items-center border border-[#0f172a]/[0.06] shadow-[0_4px_16px_rgba(15,23,42,0.04)]">
                   <div className="relative w-[72px] h-[72px] mx-auto -mt-[88px] mb-3 rounded-full bg-white border-[3px] border-white shadow-[0_3px_10px_rgba(0,0,0,0.14)] flex items-center justify-center">
                     <GoogleGIcon className="w-8 h-8" />
                   </div>
-                  <h3 className="mt-1 mb-0.5 text-base font-bold text-[#0f172a]">
+                  <p className="mt-1 mb-0.5 text-base font-bold text-[#0f172a]">
                     {t("testimonials.verifiedGoogle")}
-                  </h3>
+                  </p>
                   <p className="mb-3 text-[13px] text-[#475569]">THE PAINKILLER MD</p>
                   <p className="max-w-[600px] text-[15px] leading-[1.62] text-[#1e293b]">
                     {t("testimonials.emptyNotice")}
@@ -468,11 +486,13 @@ export default function OurTestimonials() {
                 </article>
               </div>
             )}
+          </div>
 
-            {/* Pill-Shaped Progress Indicators (or compact linear progress bar for 16+ reviews) */}
+          {/* Row 2, Col 2 (Desktop) / Bottom (Mobile): Pagination, Summary & CTA */}
+          <div className="order-4 lg:order-4 w-full">
             {totalReviews > 1 && totalReviews <= 15 && (
               <div
-                className="mt-4 px-3 flex items-center justify-center flex-wrap gap-1.5"
+                className="mt-2 px-3 flex items-center justify-center flex-wrap gap-1.5"
                 role="tablist"
                 aria-label="Review slides"
               >
@@ -501,7 +521,7 @@ export default function OurTestimonials() {
               </div>
             )}
             {totalReviews > 15 && (
-              <div className="mt-4 px-3 flex flex-col items-center gap-1.5">
+              <div className="mt-2 px-3 flex flex-col items-center gap-1.5">
                 <div className="w-full max-w-[260px] h-[5px] bg-[#cbd5e1] rounded-full overflow-hidden">
                   <div
                     className="h-full bg-[#0f3d56] rounded-full transition-[width] duration-300"
@@ -514,9 +534,8 @@ export default function OurTestimonials() {
               </div>
             )}
 
-            {/* Rating Summary Footer */}
             {averageRating !== null && totalCount !== null && (
-              <p className="mt-4 px-3 text-center text-[14.5px] leading-[1.55] text-[#334155]">
+              <p className="mt-3 px-3 text-center text-[14.5px] leading-[1.55] text-[#334155]">
                 <strong className="font-bold text-[#0f172a]">Google</strong> rating score:{" "}
                 <strong className="font-bold text-[#0f172a]">{averageRating}</strong> of 5, based on{" "}
                 <a
@@ -530,7 +549,6 @@ export default function OurTestimonials() {
               </p>
             )}
 
-            {/* Direct Google Review CTA */}
             <div className="mt-4 text-center">
               <a
                 href={GOOGLE_REVIEW_URL}

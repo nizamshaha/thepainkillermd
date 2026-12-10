@@ -1,110 +1,97 @@
 import { NextResponse } from "next/server";
+import { googleReviews } from "@/data/googleReviews";
 import {
-  googleReviews,
-  sortReviewsChronologically,
+  DEFAULT_GOOGLE_PLACE_ID,
+  mergeAndDeduplicateReviews,
+  normalizeGoogleReview,
+  VERIFIED_PROFILE_RATING,
+  VERIFIED_PROFILE_REVIEW_COUNT,
   type GoogleReview,
   type GoogleReviewsPayload,
-} from "@/data/googleReviews";
+} from "@/lib/googleReviews";
 
 export const revalidate = 3600;
-
-interface PlacesReview {
-  name?: string;
-  rating?: number;
-  publishTime?: string;
-  text?: { text?: string };
-  originalText?: { text?: string };
-  authorAttribution?: { displayName?: string; photoUri?: string; uri?: string };
-}
 
 interface PlacesResponse {
   rating?: number;
   userRatingCount?: number;
-  reviews?: PlacesReview[];
+  reviews?: unknown[];
 }
 
 export async function GET() {
   const apiKey = process.env.GOOGLE_PLACES_API_KEY;
-  const placeId = process.env.GOOGLE_PLACE_ID;
+  const placeId = process.env.GOOGLE_PLACE_ID || DEFAULT_GOOGLE_PLACE_ID;
+  const feedUrl = process.env.GOOGLE_REVIEWS_FEED_URL;
 
-  if (!apiKey || !placeId) {
-    const fallback: GoogleReviewsPayload = {
-      reviews: sortReviewsChronologically(googleReviews),
-      rating: null,
-      userRatingCount: null,
-      source: "local",
-    };
-    return NextResponse.json(fallback, {
-      headers: {
-        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
-      },
-    });
-  }
+  const incoming: GoogleReview[] = [];
+  let liveRating: number | null = null;
+  let liveCount: number | null = null;
+  let source: GoogleReviewsPayload["source"] = "local";
 
-  try {
-    const res = await fetch(
-      `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?fields=rating,userRatingCount,reviews`,
-      {
-        headers: {
-          "X-Goog-Api-Key": apiKey,
-          "X-Goog-FieldMask": "rating,userRatingCount,reviews",
-        },
-        next: { revalidate: 3600 },
+  // Source A: Google Places API (New v1)
+  if (apiKey && placeId) {
+    try {
+      const res = await fetch(
+        `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`,
+        {
+          headers: {
+            "X-Goog-Api-Key": apiKey,
+            "X-Goog-FieldMask": "rating,userRatingCount,reviews",
+          },
+          next: { revalidate: 3600 },
+        }
+      );
+      if (res.ok) {
+        const data = (await res.json()) as PlacesResponse;
+        if (typeof data.rating === "number") liveRating = data.rating;
+        if (typeof data.userRatingCount === "number") liveCount = data.userRatingCount;
+        const normalized = (data.reviews ?? [])
+          .map((item, idx) => normalizeGoogleReview(item, idx))
+          .filter((r): r is GoogleReview => r !== null);
+        if (normalized.length > 0) {
+          incoming.push(...normalized);
+          source = "places-api";
+        }
       }
-    );
-
-    if (!res.ok) {
-      throw new Error(`Places API responded with ${res.status}`);
+    } catch {
+      // Fall through to Source B / local archive
     }
-
-    const data = (await res.json()) as PlacesResponse;
-    const mapped: GoogleReview[] = (data.reviews ?? [])
-      .filter((r) => Boolean(r.text?.text || r.originalText?.text))
-      .map((r, idx) => {
-        const authorName = r.authorAttribution?.displayName?.trim() || "Google Reviewer";
-        const rawRating = Math.round(r.rating ?? 5);
-        const clampedRating = Math.min(5, Math.max(1, rawRating)) as 1 | 2 | 3 | 4 | 5;
-        const publishedAt = r.publishTime
-          ? r.publishTime.slice(0, 10)
-          : new Date().toISOString().slice(0, 10);
-        return {
-          id: r.name || `places-review-${idx}`,
-          authorName,
-          ...(r.authorAttribution?.photoUri ? { avatarUrl: r.authorAttribution.photoUri } : {}),
-          rating: clampedRating,
-          text: (r.text?.text || r.originalText?.text || "").trim(),
-          publishedAt,
-          ...(r.authorAttribution?.uri ? { reviewUrl: r.authorAttribution.uri } : {}),
-        };
-      });
-
-    // Standard Places API caps at 5 reviews; prefer full local JSON export when it has more entries
-    const useLocal = googleReviews.length > mapped.length || mapped.length === 0;
-    const reviews = sortReviewsChronologically(useLocal ? googleReviews : mapped);
-
-    const payload: GoogleReviewsPayload = {
-      reviews,
-      rating: typeof data.rating === "number" ? data.rating : null,
-      userRatingCount: typeof data.userRatingCount === "number" ? data.userRatingCount : null,
-      source: useLocal ? "local" : "places-api",
-    };
-
-    return NextResponse.json(payload, {
-      headers: {
-        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
-      },
-    });
-  } catch {
-    const fallback: GoogleReviewsPayload = {
-      reviews: sortReviewsChronologically(googleReviews),
-      rating: null,
-      userRatingCount: null,
-      source: "local",
-    };
-    return NextResponse.json(fallback, {
-      headers: {
-        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600",
-      },
-    });
   }
+
+  // Source B: Optional full-archive JSON feed
+  if (feedUrl && feedUrl.startsWith("https://")) {
+    try {
+      const res = await fetch(feedUrl, { next: { revalidate: 3600 } });
+      if (res.ok) {
+        const data = await res.json();
+        const rawList = Array.isArray(data) ? data : data?.reviews ?? [];
+        if (typeof data?.rating === "number") liveRating = data.rating;
+        if (typeof data?.totalReviews === "number") liveCount = data.totalReviews;
+        if (typeof data?.userRatingCount === "number") liveCount = data.userRatingCount;
+        const normalized = (Array.isArray(rawList) ? rawList : [])
+          .map((item, idx) => normalizeGoogleReview(item, idx))
+          .filter((r): r is GoogleReview => r !== null);
+        if (normalized.length > 0) {
+          incoming.push(...normalized);
+          source = "feed";
+        }
+      }
+    } catch {
+      // Fall through to local archive
+    }
+  }
+
+  const merged = mergeAndDeduplicateReviews(googleReviews, incoming);
+  const payload: GoogleReviewsPayload = {
+    reviews: merged,
+    rating: liveRating ?? VERIFIED_PROFILE_RATING,
+    userRatingCount: liveCount ?? Math.max(VERIFIED_PROFILE_REVIEW_COUNT, merged.length),
+    source,
+  };
+
+  return NextResponse.json(payload, {
+    headers: {
+      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+    },
+  });
 }
