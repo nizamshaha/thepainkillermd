@@ -337,19 +337,12 @@ export default function PainWizard({ initialRegions, embedded = false }: { initi
 
   const step = wizardSteps.find((s) => s.id === currentStep) || wizardSteps[0];
   const totalSteps = wizardSteps.length;
-  const currentAnswer = answers[currentStep];
+  const currentAnswer = step.type === "range" ? (answers[currentStep] ?? 5) : answers[currentStep];
 
   const canAdvance =
     currentAnswer !== undefined &&
     currentAnswer !== "" &&
     (!Array.isArray(currentAnswer) || currentAnswer.length > 0);
-
-  // Range questions start at 5 and count as answered straight away
-  useEffect(() => {
-    if (step.type === "range" && answers[currentStep] === undefined) {
-      setAnswers((prev) => ({ ...prev, [currentStep]: 5 }));
-    }
-  }, [step.type, currentStep, answers]);
 
   // If the patient pauses for 2 seconds, point them to what to do next
   const [idle, setIdle] = useState(false);
@@ -470,7 +463,7 @@ export default function PainWizard({ initialRegions, embedded = false }: { initi
 
         <div className={`max-w-5xl mx-auto grid gap-6 ${result ? "" : "lg:grid-cols-[0.85fr_1.15fr]"}`}>
           {/* Live pain picture */}
-          <aside className={`rounded-[1.75rem] bg-[var(--mist)] p-6 lg:sticky lg:top-20 self-start ${result ? "" : "hidden lg:block"} ${result ? "grid md:grid-cols-[auto_1fr] gap-6 items-center w-full max-w-2xl mx-auto" : ""}`} aria-live="polite">
+          <aside className={`rounded-[1.75rem] bg-[var(--mist)] p-6 self-start ${result ? "grid md:grid-cols-[auto_1fr] gap-6 items-center w-full max-w-2xl mx-auto" : "lg:sticky lg:top-20 hidden lg:block"}`} aria-live="polite">
             <div className={result ? "md:w-[260px]" : ""}>
               <LivePainFigure regions={regions} qualities={qualities} intensity={intensity} radiates={radiates} radiationPattern={radiationPattern} />
             </div>

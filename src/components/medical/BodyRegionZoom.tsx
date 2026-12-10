@@ -25,19 +25,6 @@ export default function BodyRegionZoom({ regionId, onClose, onConfirm }: BodyReg
   const [pinNotes, setPinNotes] = useState("");
   const svgRef = useRef<SVGSVGElement>(null);
 
-  if (!region) {
-    return (
-      <div className="fixed inset-0 z-[90] bg-[rgba(23,15,44,0.45)] backdrop-blur-md flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl p-8 text-center max-w-md">
-          <p className="text-[var(--color-text-secondary)]">Detailed view not available for this region.</p>
-          <button onClick={onClose} className="mt-4 px-6 py-2 rounded-lg bg-[var(--color-clinical-600)] text-white font-semibold">
-            Go Back
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   const togglePin = useCallback((anchor: RegionPin) => {
     setPins((prev) => {
       const exists = prev.find((p) => p.anchor.id === anchor.id);
@@ -70,15 +57,28 @@ export default function BodyRegionZoom({ regionId, onClose, onConfirm }: BodyReg
     [customPinMode]
   );
 
+  if (!region) {
+    return (
+      <div className="fixed inset-0 z-[90] bg-[rgba(23,15,44,0.45)] backdrop-blur-md flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl p-8 text-center max-w-md">
+          <p className="text-[var(--color-text-secondary)]">Detailed view not available for this region.</p>
+          <button onClick={onClose} className="mt-4 px-6 py-2 rounded-lg bg-[var(--color-clinical-600)] text-white font-semibold">
+            Go Back
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="fixed inset-0 z-[90] bg-[rgba(23,15,44,0.45)] backdrop-blur-md flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={`Pain mapping for ${region.label}`}>
       {/* Backdrop */}
       <div className="absolute inset-0" onClick={onClose} />
 
       {/* Panel */}
-      <div className="relative bg-white rounded-[2rem] w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-[var(--shadow-xl)] step-in">
+      <div className="relative bg-white rounded-[2rem] w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-[var(--shadow-xl)] step-in">
         {/* Header */}
-        <div className="sticky top-0 z-10 frost border-b border-[var(--hairline)] px-5 py-4 flex items-center justify-between">
+        <div className="shrink-0 frost border-b border-[var(--hairline)] px-5 py-4 flex items-center justify-between">
           <div>
             <h2 className="text-xl font-semibold text-[var(--ink)]">{region.label}</h2>
             <p className="text-sm text-[var(--grey)] mt-0.5">
@@ -95,7 +95,7 @@ export default function BodyRegionZoom({ regionId, onClose, onConfirm }: BodyReg
         </div>
 
         {/* SVG Detail View */}
-        <div className="p-5">
+        <div className="flex-1 overflow-y-auto p-5">
           <div className="bg-[var(--mist)] rounded-[1.5rem] p-4 relative">
             <svg
               ref={svgRef}
@@ -298,7 +298,7 @@ export default function BodyRegionZoom({ regionId, onClose, onConfirm }: BodyReg
         </div>
 
         {/* Footer */}
-        <div className="sticky bottom-0 frost border-t border-[var(--hairline)] px-5 py-4 flex items-center justify-between">
+        <div className="shrink-0 frost border-t border-[var(--hairline)] px-5 py-4 flex items-center justify-between">
           <button
             onClick={onClose}
             className="glass-btn glass-clear border h-10 px-5 text-sm"

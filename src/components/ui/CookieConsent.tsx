@@ -32,11 +32,11 @@ export default function CookieConsent() {
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 z-[100] p-4 sm:p-6 animate-slide-up"
+      className="fixed bottom-0 left-0 right-0 z-30 p-3 sm:p-4 animate-slide-up"
       role="dialog"
       aria-label={t("cookie.title", locale)}
     >
-      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl border border-[var(--color-surface-200)] p-6 sm:p-8">
+      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl border border-[var(--color-surface-200)] p-4 sm:p-5">
         <div className="flex flex-col sm:flex-row items-start gap-6">
           {/* Icon */}
           <div className="w-12 h-12 rounded-xl bg-[var(--color-primary-100)] flex items-center justify-center flex-shrink-0">

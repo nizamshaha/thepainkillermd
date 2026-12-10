@@ -49,12 +49,12 @@ export default function ClinicPage() {
         <section className="mb-12 grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="p-6 rounded-[1.5rem] ring-1 ring-[var(--hairline)] bg-[var(--mist)] reveal">
             <h3 className="text-lg font-bold text-[var(--color-text-primary)] mb-4"><Glyph e="📍" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {t("clinic.location")}</h3>
-            <p className="text-[var(--color-text-secondary)]">Surat, Gujarat, India</p>
-            <p className="text-sm text-[var(--color-text-muted)] mt-2">Detailed address to be provided by clinic owner.</p>
+            <p className="text-[var(--color-text-secondary)] font-medium">319, Aai Mata Road, Parvat Patiya, Surat, Gujarat 395010</p>
+            <p className="text-sm text-[var(--color-text-muted)] mt-2">Interventional Spine &amp; Pain Management Centre at Unity Hospital</p>
           </div>
           <div className="p-6 rounded-[1.5rem] ring-1 ring-[var(--hairline)] bg-[var(--mist)] reveal">
             <h3 className="text-lg font-bold text-[var(--color-text-primary)] mb-4"><Glyph e="🕐" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {t("clinic.hours")}</h3>
-            <p className="text-[var(--color-text-secondary)]">Monday — Saturday: 10:00 AM — 6:00 PM</p>
+            <p className="text-[var(--color-text-secondary)]">Mon — Sat: 10:00 AM — 6:00 PM</p>
             <p className="text-sm text-[var(--color-text-muted)] mt-2">Sunday &amp; Public Holidays: Closed</p>
           </div>
           <div className="p-6 rounded-[1.5rem] ring-1 ring-[var(--hairline)] bg-[var(--mist)] reveal">
@@ -70,10 +70,10 @@ export default function ClinicPage() {
             <h3 className="text-lg font-bold text-[var(--color-text-primary)] mb-4"><Glyph e="📞" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {t("clinic.contact")}</h3>
             <div className="space-y-2">
               <a href="tel:+919769682366" className="flex items-center gap-2 text-[var(--color-text-secondary)] hover:text-[var(--color-clinical-600)] transition-colors">
-                <Glyph e="📞" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> Phone: Available upon request
+                <Glyph e="📞" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> Phone: +91 97696 82366
               </a>
               <a href="https://wa.me/919769682366" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-[var(--color-text-secondary)] hover:text-[var(--color-clinical-600)] transition-colors">
-                <Glyph e="💬" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> WhatsApp: Available upon request
+                <Glyph e="💬" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> WhatsApp: +91 97696 82366
               </a>
             </div>
           </div>
@@ -86,13 +86,15 @@ export default function ClinicPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
             <Button
-              label={`<Glyph e="📞" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" />${t("cta.call")}`}
+              label={t("cta.call")}
+              icon={<Glyph e="📞" className="inline-block w-[1.1em] h-[1.1em]" />}
               href="tel:+919769682366"
               variant="light"
               size="lg"
             />
             <Button
-              label={`<Glyph e="💬" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" />${t("cta.whatsapp")}`}
+              label={t("cta.whatsapp")}
+              icon={<Glyph e="💬" className="inline-block w-[1.1em] h-[1.1em]" />}
               href="https://wa.me/919769682366"
               variant="whatsapp"
               size="lg"

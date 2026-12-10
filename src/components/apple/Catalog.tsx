@@ -79,8 +79,8 @@ export default function Catalog({
               >
                 <span className="text-sm font-medium text-[var(--purple)]">{it.tag || groupLabels[it.group] || it.group}</span>
                 <h2 className="mt-3 !text-[1.4rem] !leading-tight !tracking-[-0.02em] text-[var(--ink)]">{it.title}</h2>
-                <p className="mt-2 text-[15px] text-[var(--grey)] line-clamp-3 flex-1">{it.desc}</p>
-                <span className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-medium text-[var(--purple)]">
+                <p className="mt-2 text-[15px] leading-relaxed text-[var(--grey)] overflow-hidden line-clamp-3">{it.desc}</p>
+                <span className="mt-auto pt-5 inline-flex items-center gap-1.5 text-[15px] font-medium text-[var(--purple)]">
                   {ctaLabel}
                   <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                 </span>

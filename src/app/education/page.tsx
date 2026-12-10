@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
+import Link from "next/link";
 import Glyph from "@/components/ui/Glyph";
+import { articles } from "@/data/articles";
 import { conditions } from "@/data/conditions";
 import { procedures } from "@/data/procedures";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
@@ -15,8 +18,23 @@ const categories = [
   { name: "Pain Medicines", icon: "💊", description: "Medication education and pharmacological pain management." },
 ];
 
+const CATEGORY_ALIASES: Record<string, string[]> = {
+  Spine: ["Spine"],
+  "Nerve Pain": ["Nerve Pain", "Spine"],
+  "Joint Pain": ["Joint Pain"],
+  "Chronic Pain": ["Chronic Pain"],
+  "Pain Procedures": ["Procedures", "Pain Procedures"],
+  "Pain Medicines": ["Medications", "Pain Medicines"],
+};
+
 export default function EducationPage() {
   const t = useT();
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
+
+  const visibleArticles = activeCategory
+    ? articles.filter((a) => (CATEGORY_ALIASES[activeCategory] || [activeCategory]).includes(a.category))
+    : articles;
+
   return (
     <>
       <Breadcrumbs items={[{ label: t("nav.education") }]} />
@@ -32,27 +50,96 @@ export default function EducationPage() {
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <section className="mb-12 reveal">
-          <h2 className="text-2xl text-[var(--color-text-primary)] mb-6">{t("index.browseByCategory")}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {categories.map((cat) => (
-              <div key={cat.name} className="p-6 rounded-[1.5rem] ring-1 ring-[var(--hairline)] bg-white transition-shadow reveal lift">
-                <span className="mb-3 h-11 w-11 rounded-full bg-[var(--lavender)] text-[var(--purple)] flex items-center justify-center"><Glyph e={cat.icon} /></span>
-                <h3 className="font-bold text-[var(--color-text-primary)] mb-1">{cat.name}</h3>
-                <p className="text-sm text-[var(--color-text-secondary)]">{cat.description}</p>
-              </div>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <h2 className="text-2xl text-[var(--color-text-primary)]">{t("index.browseByCategory")}</h2>
+            {activeCategory && (
+              <button
+                type="button"
+                onClick={() => setActiveCategory(null)}
+                className="text-sm font-semibold text-[var(--purple)] hover:underline min-h-[44px] px-2"
+              >
+                Show all articles
+              </button>
+            )}
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {categories.map((cat) => {
+              const isSelected = activeCategory === cat.name;
+              return (
+                <button
+                  key={cat.name}
+                  type="button"
+                  onClick={() => setActiveCategory(isSelected ? null : cat.name)}
+                  aria-pressed={isSelected}
+                  className={`text-left p-6 rounded-[1.5rem] transition-all reveal lift ${
+                    isSelected
+                      ? "bg-[var(--mist)] ring-2 ring-[var(--purple)] shadow-[var(--shadow-md)]"
+                      : "bg-white ring-1 ring-[var(--hairline)]"
+                  }`}
+                >
+                  <span className="mb-3 h-11 w-11 rounded-full bg-[var(--lavender)] text-[var(--purple)] flex items-center justify-center">
+                    <Glyph e={cat.icon} />
+                  </span>
+                  <h3 className="font-bold text-[var(--color-text-primary)] mb-1">{cat.name}</h3>
+                  <p className="text-sm text-[var(--color-text-secondary)]">{cat.description}</p>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Educational Articles */}
+        <section className="mb-12 reveal" aria-labelledby="edu-articles-heading">
+          <h2 id="edu-articles-heading" className="text-2xl text-[var(--color-text-primary)] mb-6">
+            {activeCategory ? `${activeCategory} Articles` : "Educational Articles"}
+          </h2>
+          {visibleArticles.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {visibleArticles.map((a) => (
+                <Link
+                  key={a.slug}
+                  href={`/education/${a.slug}`}
+                  className="group p-6 rounded-[1.5rem] ring-1 ring-[var(--hairline)] bg-[var(--mist)] hover:bg-white transition-all flex flex-col lift"
+                >
+                  <p className="text-xs font-semibold text-[var(--purple)]">
+                    {a.category} · {a.readTime} read
+                  </p>
+                  <h3 className="mt-2 font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-clinical-600)] mb-2">
+                    {a.title}
+                  </h3>
+                  <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed overflow-hidden line-clamp-3">
+                    {a.excerpt}
+                  </p>
+                  <span className="mt-auto pt-4 text-sm font-medium text-[var(--color-clinical-600)]">
+                    {t("common.readMore")} →
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="p-6 rounded-[1.5rem] bg-[var(--mist)] ring-1 ring-[var(--hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p className="text-sm text-[var(--color-text-secondary)]">
+                Explore our dedicated {activeCategory} guides across conditions, procedures, and medications.
+              </p>
+              <Link
+                href={activeCategory === "Pain Medicines" ? "/medications" : activeCategory === "Pain Procedures" ? "/procedures" : "/conditions"}
+                className="text-sm font-semibold text-[var(--purple)] hover:underline shrink-0"
+              >
+                Browse {activeCategory} →
+              </Link>
+            </div>
+          )}
         </section>
 
         <section className="mb-12 reveal">
           <h2 className="text-2xl text-[var(--color-text-primary)] mb-6">{t("index.featuredConditions")}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {conditions.slice(0, 4).map((c) => (
-              <a key={c.slug} href={`/conditions/${c.slug}`} className="group p-5 rounded-[1.5rem] ring-1 ring-[var(--hairline)] bg-white transition-all reveal lift">
+              <Link key={c.slug} href={`/conditions/${c.slug}`} className="group p-5 rounded-[1.5rem] ring-1 ring-[var(--hairline)] bg-white transition-all reveal lift flex flex-col">
                 <h3 className="font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-clinical-600)] mb-2">{c.name}</h3>
-                <p className="text-sm text-[var(--color-text-secondary)] line-clamp-2">{c.overview}</p>
-                <span className="inline-block mt-2 text-sm font-medium text-[var(--color-clinical-600)]">{t("common.learnMore")} →</span>
-              </a>
+                <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed overflow-hidden line-clamp-2">{c.overview}</p>
+                <span className="mt-auto pt-3 inline-block text-sm font-medium text-[var(--color-clinical-600)]">{t("common.learnMore")} →</span>
+              </Link>
             ))}
           </div>
         </section>
@@ -61,11 +148,11 @@ export default function EducationPage() {
           <h2 className="text-2xl text-[var(--color-text-primary)] mb-6">{t("index.featuredProcedures")}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {procedures.slice(0, 4).map((p) => (
-              <a key={p.slug} href={`/procedures/${p.slug}`} className="group p-5 rounded-[1.5rem] ring-1 ring-[var(--hairline)] bg-white transition-all reveal lift">
+              <Link key={p.slug} href={`/procedures/${p.slug}`} className="group p-5 rounded-[1.5rem] ring-1 ring-[var(--hairline)] bg-white transition-all reveal lift flex flex-col">
                 <h3 className="font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-clinical-600)] mb-2">{p.name}</h3>
-                <p className="text-sm text-[var(--color-text-secondary)] line-clamp-2">{p.description}</p>
-                <span className="inline-block mt-2 text-sm font-medium text-[var(--color-clinical-600)]">{t("common.learnMore")} →</span>
-              </a>
+                <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed overflow-hidden line-clamp-2">{p.description}</p>
+                <span className="mt-auto pt-3 inline-block text-sm font-medium text-[var(--color-clinical-600)]">{t("common.learnMore")} →</span>
+              </Link>
             ))}
           </div>
         </section>
