@@ -50,7 +50,7 @@ function BodySilhouette({
 // Region detail panel
 function RegionDetail({ region }: { region: AnatomyRegion }) {
   return (
-    <div className="animate-slide-up bg-white rounded-[1.75rem] ring-1 ring-[var(--hairline)] p-7 shadow-[var(--shadow-md)]">
+    <div className="bg-white rounded-[1.75rem] ring-1 ring-[var(--hairline)] p-7 shadow-[var(--shadow-md)] min-h-[420px] transition-opacity duration-300">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-10 h-10 rounded-full bg-[var(--lavender)] flex items-center justify-center">
           <span className="text-[var(--color-clinical-600)] font-bold text-lg">
@@ -137,15 +137,79 @@ function RegionDetail({ region }: { region: AnatomyRegion }) {
   );
 }
 
-export default function BodyMap() {
-  const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
-  const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
-  const tabListRef = useRef<HTMLDivElement>(null);
-  const region = selectedRegion ? getRegionById(selectedRegion) : null;
+const AUTO_CYCLE_MS = 2000;
+const MANUAL_INACTIVITY_MS = 60_000;
 
-  const handleRegionClick = useCallback((id: string) => {
-    setSelectedRegion((prev) => (prev === id ? null : id));
+export default function BodyMap() {
+  const [selectedRegion, setSelectedRegion] = useState<string>(
+    () => anatomyRegions[0]?.id ?? "head"
+  );
+  const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
+  const [isManual, setIsManual] = useState(false);
+  const [isPageHidden, setIsPageHidden] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const tabListRef = useRef<HTMLDivElement>(null);
+  const inactivityTimerRef = useRef<number | null>(null);
+  const region = getRegionById(selectedRegion) || anatomyRegions[0];
+
+  const enterManualMode = useCallback(() => {
+    setIsManual(true);
+    if (inactivityTimerRef.current !== null) {
+      window.clearTimeout(inactivityTimerRef.current);
+    }
+    inactivityTimerRef.current = window.setTimeout(() => {
+      setIsManual(false);
+      inactivityTimerRef.current = null;
+    }, MANUAL_INACTIVITY_MS);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (inactivityTimerRef.current !== null) {
+        window.clearTimeout(inactivityTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotion = () => setPrefersReducedMotion(mq.matches);
+    updateMotion();
+    mq.addEventListener("change", updateMotion);
+    return () => mq.removeEventListener("change", updateMotion);
+  }, []);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      setIsPageHidden(document.visibilityState === "hidden");
+    };
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  // Auto-cycle every 2 seconds across all 11 regions unless in manual mode, hidden, or reduced-motion
+  useEffect(() => {
+    if (isManual || isPageHidden || prefersReducedMotion || anatomyRegions.length <= 1) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setSelectedRegion((prev) => {
+        const idx = anatomyRegions.findIndex((r) => r.id === prev);
+        const nextIdx = (idx + 1) % anatomyRegions.length;
+        return anatomyRegions[nextIdx].id;
+      });
+    }, AUTO_CYCLE_MS);
+    return () => window.clearInterval(timer);
+  }, [isManual, isPageHidden, prefersReducedMotion]);
+
+  const handleRegionClick = useCallback(
+    (id: string) => {
+      setSelectedRegion(id);
+      enterManualMode();
+    },
+    [enterManualMode]
+  );
 
   // Keyboard navigation for tabs
   useEffect(() => {
@@ -157,15 +221,17 @@ export default function BodyMap() {
         e.preventDefault();
         const next = (current + 1) % ids.length;
         setSelectedRegion(ids[next]);
+        enterManualMode();
       } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
         e.preventDefault();
         const prev = (current - 1 + ids.length) % ids.length;
         setSelectedRegion(ids[prev]);
+        enterManualMode();
       }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [selectedRegion]);
+  }, [selectedRegion, enterManualMode]);
 
   return (
     <section
@@ -227,31 +293,14 @@ export default function BodyMap() {
           </div>
 
           {/* Detail Panel */}
-          <div>
-            {region ? (
-              <div
-                role="tabpanel"
-                id={`panel-${selectedRegion}`}
-                aria-labelledby={`tab-${selectedRegion}`}
-              >
-                <RegionDetail region={region} />
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center h-full min-h-[400px] text-center p-8 rounded-[1.75rem] bg-[var(--mist)]">
-                <div className="w-16 h-16 rounded-full bg-[var(--color-surface-100)] flex items-center justify-center mb-4">
-                  <svg className="w-8 h-8 text-[var(--color-text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.042 21.672L13.684 16.6m0 0l-2.51 2.225.569-9.47 5.227 7.917-3.286-.672zM12 2.25L4.542 8.372l5.227 7.917-3.286.672L12 2.25z" />
-                  </svg>
-                </div>
-                <h3 className="text-lg font-semibold text-[var(--color-text-primary)] mb-2">
-                  Select a Body Region
-                </h3>
-                <p className="text-[var(--color-text-secondary)] max-w-sm">
-                  Click on the body map or select a region tab above to explore
-                  conditions, mechanisms, and relevant anatomy for that area.
-                </p>
-              </div>
-            )}
+          <div onPointerDown={enterManualMode} onKeyDown={enterManualMode}>
+            <div
+              role="tabpanel"
+              id={`panel-${region.id}`}
+              aria-labelledby={`tab-${region.id}`}
+            >
+              <RegionDetail region={region} />
+            </div>
           </div>
         </div>
       </div>
