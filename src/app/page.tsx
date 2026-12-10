@@ -247,8 +247,8 @@ export default function Home() {
               <Button label={t("hero.cta.primary")} href="#book" variant="secondary" />
             </div>
           </div>
-          <div className="reveal order-1 lg:order-2 relative mx-auto w-full max-w-md">
-            <div className="relative aspect-[4/5] rounded-t-[999px] rounded-b-[2rem] overflow-hidden bg-[radial-gradient(100%_80%_at_50%_100%,#c9b6f2_0%,#7a4fcf_45%,#3d1d78_100%)]">
+          <div className="reveal order-1 lg:order-2 relative mx-auto w-full max-w-md rounded-[2rem] p-2 bg-white/10 ring-1 ring-[#3c998d]/45 shadow-[0_24px_48px_-24px_rgba(0,0,0,0.6)]">
+            <div className="relative aspect-[4/5] rounded-[1.6rem] overflow-hidden bg-[radial-gradient(100%_80%_at_50%_100%,#c9b6f2_0%,#7a4fcf_45%,#3d1d78_100%)]">
               <Image src="/doctor-photo.png" alt="Dr. Shahnawaz F Shah" width={376} height={354} className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[112%] max-w-none h-auto" />
             </div>
           </div>

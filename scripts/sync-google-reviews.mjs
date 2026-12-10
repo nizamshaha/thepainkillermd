@@ -137,25 +137,33 @@ async function main() {
 
     const seen = new Set(
       existing.map(
-        (r) => `${r.authorName.trim().toLowerCase()}::${r.text.trim().slice(0, 60).toLowerCase()}`
+        (r) =>
+          `${r.authorName.trim().toLowerCase()}::${r.text
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 60)
+            .toLowerCase()}`
       )
     );
 
     let added = 0;
     const merged = [...existing];
     for (const r of validFiveStar) {
-      const key = `${r.name.trim().toLowerCase()}::${r.text.trim().slice(0, 60).toLowerCase()}`;
+      const normalizedText = r.text.replace(/\s+/g, " ").trim();
+      const key = `${r.name.trim().toLowerCase()}::${normalizedText.slice(0, 60).toLowerCase()}`;
       if (seen.has(key)) continue;
       seen.add(key);
       added++;
+      const highResAvatar =
+        r.avatar && r.avatar.includes("lh3.googleusercontent.com")
+          ? r.avatar.replace(/=w\d+-h\d+/i, "=w96-h96")
+          : "";
       merged.push({
         id: `google-review-${r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`,
         authorName: r.name,
-        ...(r.avatar && r.avatar.includes("lh3.googleusercontent.com")
-          ? { avatarUrl: r.avatar }
-          : {}),
+        ...(highResAvatar ? { avatarUrl: highResAvatar } : {}),
         rating: 5,
-        text: r.text,
+        text: normalizedText,
         publishedAt: estimateIsoFromRelative(r.date),
         ...(r.date ? { displayDate: r.date } : {}),
       });

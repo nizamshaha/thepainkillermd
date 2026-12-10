@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import VideoModal from "./VideoModal";
 import {
   testimonials,
@@ -37,11 +38,15 @@ export default function WatchAndLearn() {
     setSelectedVideo(undefined);
   };
 
-  // Filter content based on active tab
-  const filteredTestimonials = activeTab === "all" || activeTab === "testimonial" ? testimonials : [];
-  const filteredAnimations = activeTab === "all" || activeTab === "animation"
-    ? educationalVideos.filter((v) => v.category === "animation" || v.category === "procedure" || v.category === "education")
-    : [];
+  // Curated homepage preview: 3 featured Patient Recovery Stories + 3 featured Educational Videos
+  const filteredTestimonials =
+    activeTab === "all" || activeTab === "testimonial" ? testimonials.slice(0, 3) : [];
+  const filteredAnimations =
+    activeTab === "all" || activeTab === "animation"
+      ? educationalVideos
+          .filter((v) => v.category === "animation" || v.category === "procedure" || v.category === "education")
+          .slice(0, 3)
+      : [];
 
   return (
     <section id="videos" className="py-24 lg:py-32 px-4 sm:px-6 lg:px-8 bg-white" aria-labelledby="watch-title">
@@ -254,6 +259,16 @@ export default function WatchAndLearn() {
             </div>
           </div>
         )}
+
+        {/* View All CTA linking to dedicated /videos library */}
+        <div className="mt-12 text-center">
+          <Link
+            href="/videos"
+            className="glass-btn glass-clear h-11 px-7 text-[15px] inline-flex items-center justify-center gap-2"
+          >
+            View All Videos &amp; Stories →
+          </Link>
+        </div>
 
         {/* Video Modal */}
         <VideoModal
