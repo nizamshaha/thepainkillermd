@@ -2,7 +2,9 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { anatomyRegions, getRegionById } from "@/data/anatomy";
-import type { AnatomyRegion } from "@/lib/types";
+import { getBodyRegionSpeechScript, SPEECH_UI_LABELS } from "@/data/bodyMapSpeech";
+import { useLocale } from "@/lib/LanguageContext";
+import type { AnatomyRegion, Locale } from "@/lib/types";
 import { AnatomyFigure, PAIN_POINTS, RADIATE } from "@/components/medical/AnatomyFigure";
 
 
@@ -48,20 +50,56 @@ function BodySilhouette({
 }
 
 // Region detail panel
-function RegionDetail({ region }: { region: AnatomyRegion }) {
+function RegionDetail({
+  region,
+  isManual,
+  isSpeaking,
+  locale,
+  onToggleAudio,
+}: {
+  region: AnatomyRegion;
+  isManual: boolean;
+  isSpeaking: boolean;
+  locale: Locale;
+  onToggleAudio: () => void;
+}) {
+  const labels = SPEECH_UI_LABELS[locale] || SPEECH_UI_LABELS.en;
   return (
     <div className="bg-white rounded-[1.75rem] ring-1 ring-[var(--hairline)] p-7 shadow-[var(--shadow-md)] min-h-[420px] transition-opacity duration-300">
-      <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 rounded-full bg-[var(--lavender)] flex items-center justify-center">
-          <span className="text-[var(--color-clinical-600)] font-bold text-lg">
-            {region.name.charAt(0)}
-          </span>
+      <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-[var(--lavender)] flex items-center justify-center">
+            <span className="text-[var(--color-clinical-600)] font-bold text-lg">
+              {region.name.charAt(0)}
+            </span>
+          </div>
+          <div>
+            <h3 className="text-xl font-bold text-[var(--color-text-primary)]">
+              {region.label}
+            </h3>
+          </div>
         </div>
-        <div>
-          <h3 className="text-xl font-bold text-[var(--color-text-primary)]">
-            {region.label}
-          </h3>
-        </div>
+
+        {isManual && (
+          <button
+            type="button"
+            onClick={onToggleAudio}
+            aria-label={labels.manualAria}
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors border ${
+              isSpeaking
+                ? "bg-[var(--lavender)] text-[var(--purple-deep)] border-[var(--color-primary-200)]"
+                : "bg-[var(--mist)] text-[var(--color-text-secondary)] border-[var(--line)] hover:text-[var(--ink)]"
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isSpeaking ? "bg-[var(--purple)] animate-pulse" : "bg-[var(--grey)]"
+              }`}
+              aria-hidden="true"
+            />
+            {isSpeaking ? labels.speakingMute : labels.readAloud}
+          </button>
+        )}
       </div>
 
       {/* Conditions */}
@@ -140,33 +178,154 @@ function RegionDetail({ region }: { region: AnatomyRegion }) {
 const AUTO_CYCLE_MS = 2000;
 const MANUAL_INACTIVITY_MS = 60_000;
 
+const LOCALE_VOICE_PRIORITY: Record<Locale, string[]> = {
+  en: ["en-in", "en-us", "en-gb", "en"],
+  hi: ["hi-in", "hi"],
+  gu: ["gu-in", "gu", "hi-in", "hi"],
+  mr: ["mr-in", "mr", "hi-in", "hi"],
+};
+
+const LOCALE_DEFAULT_LANG: Record<Locale, string> = {
+  en: "en-IN",
+  hi: "hi-IN",
+  gu: "gu-IN",
+  mr: "mr-IN",
+};
+
+function pickBestVoice(
+  voices: SpeechSynthesisVoice[],
+  locale: Locale
+): SpeechSynthesisVoice | null {
+  if (!voices.length) return null;
+  const prefs = LOCALE_VOICE_PRIORITY[locale] || LOCALE_VOICE_PRIORITY.en;
+  for (const tag of prefs) {
+    const exact = voices.find((v) => v.lang.toLowerCase() === tag);
+    if (exact) return exact;
+    const prefix = voices.find((v) => v.lang.toLowerCase().startsWith(tag));
+    if (prefix) return prefix;
+  }
+  return null;
+}
+
 export default function BodyMap() {
+  const { locale } = useLocale();
   const [selectedRegion, setSelectedRegion] = useState<string>(
     () => anatomyRegions[0]?.id ?? "head"
   );
   const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
   const [isManual, setIsManual] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
   const [isPageHidden, setIsPageHidden] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
   const tabListRef = useRef<HTMLDivElement>(null);
   const inactivityTimerRef = useRef<number | null>(null);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const isManualRef = useRef(false);
+  const isMutedRef = useRef(false);
+  const selectedRegionRef = useRef(selectedRegion);
+  const prevLocaleRef = useRef<Locale>(locale);
   const region = getRegionById(selectedRegion) || anatomyRegions[0];
 
-  const enterManualMode = useCallback(() => {
-    setIsManual(true);
+  useEffect(() => {
+    isManualRef.current = isManual;
+  }, [isManual]);
+
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
+
+  useEffect(() => {
+    selectedRegionRef.current = selectedRegion;
+  }, [selectedRegion]);
+
+  const cancelSpeech = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+  }, []);
+
+  const resetInactivityTimer = useCallback(() => {
     if (inactivityTimerRef.current !== null) {
       window.clearTimeout(inactivityTimerRef.current);
     }
     inactivityTimerRef.current = window.setTimeout(() => {
+      cancelSpeech();
       setIsManual(false);
+      setIsMuted(false);
       inactivityTimerRef.current = null;
     }, MANUAL_INACTIVITY_MS);
+  }, [cancelSpeech]);
+
+  const enterManualMode = useCallback(() => {
+    setIsManual(true);
+    resetInactivityTimer();
+  }, [resetInactivityTimer]);
+
+  const speakRegion = useCallback(
+    (regionId: string, activeLocale: Locale) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const text = getBodyRegionSpeechScript(regionId, activeLocale);
+      if (!text) {
+        setIsSpeaking(false);
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(text);
+      const voices =
+        voicesRef.current.length > 0
+          ? voicesRef.current
+          : window.speechSynthesis.getVoices();
+      const chosenVoice = pickBestVoice(voices, activeLocale);
+      if (chosenVoice) {
+        utterance.voice = chosenVoice;
+        utterance.lang = chosenVoice.lang;
+      } else {
+        utterance.lang = LOCALE_DEFAULT_LANG[activeLocale] || "en-IN";
+      }
+      utterance.rate = 0.95;
+      utterance.pitch = 1.0;
+      utterance.onstart = () => setIsSpeaking(true);
+      utterance.onend = () => {
+        setIsSpeaking(false);
+        if (isManualRef.current) {
+          resetInactivityTimer();
+        }
+      };
+      utterance.onerror = () => setIsSpeaking(false);
+      setIsSpeaking(true);
+      window.speechSynthesis.speak(utterance);
+    },
+    [resetInactivityTimer]
+  );
+
+  // Load available Web Speech voices
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
+    const updateVoices = () => {
+      voicesRef.current = window.speechSynthesis.getVoices();
+    };
+    updateVoices();
+    window.speechSynthesis.addEventListener("voiceschanged", updateVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener("voiceschanged", updateVoices);
+    };
   }, []);
 
+  // Cleanup timers and speech on unmount
   useEffect(() => {
     return () => {
       if (inactivityTimerRef.current !== null) {
         window.clearTimeout(inactivityTimerRef.current);
+      }
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
       }
     };
   }, []);
@@ -181,12 +340,33 @@ export default function BodyMap() {
 
   useEffect(() => {
     const onVisibility = () => {
-      setIsPageHidden(document.visibilityState === "hidden");
+      const hidden = document.visibilityState === "hidden";
+      setIsPageHidden(hidden);
+      if (hidden) {
+        cancelSpeech();
+      }
     };
     onVisibility();
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, []);
+  }, [cancelSpeech]);
+
+  // Strict mute enforcement while auto-cycling
+  useEffect(() => {
+    if (!isManual && typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, [isManual]);
+
+  // Re-read in newly selected language when user switches language during Manual Mode
+  useEffect(() => {
+    if (prevLocaleRef.current === locale) return;
+    prevLocaleRef.current = locale;
+    if (isManualRef.current && !isMutedRef.current && !isPageHidden) {
+      resetInactivityTimer();
+      speakRegion(selectedRegionRef.current, locale);
+    }
+  }, [locale, isPageHidden, resetInactivityTimer, speakRegion]);
 
   // Auto-cycle every 2 seconds across all 11 regions unless in manual mode, hidden, or reduced-motion
   useEffect(() => {
@@ -206,10 +386,24 @@ export default function BodyMap() {
   const handleRegionClick = useCallback(
     (id: string) => {
       setSelectedRegion(id);
-      enterManualMode();
+      setIsManual(true);
+      setIsMuted(false);
+      resetInactivityTimer();
+      speakRegion(id, locale);
     },
-    [enterManualMode]
+    [locale, resetInactivityTimer, speakRegion]
   );
+
+  const handleToggleAudio = useCallback(() => {
+    resetInactivityTimer();
+    if (isSpeaking) {
+      cancelSpeech();
+      setIsMuted(true);
+    } else {
+      setIsMuted(false);
+      speakRegion(selectedRegion, locale);
+    }
+  }, [isSpeaking, cancelSpeech, speakRegion, selectedRegion, locale, resetInactivityTimer]);
 
   // Keyboard navigation for tabs
   useEffect(() => {
@@ -220,18 +414,16 @@ export default function BodyMap() {
       if (e.key === "ArrowRight" || e.key === "ArrowDown") {
         e.preventDefault();
         const next = (current + 1) % ids.length;
-        setSelectedRegion(ids[next]);
-        enterManualMode();
+        handleRegionClick(ids[next]);
       } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
         e.preventDefault();
         const prev = (current - 1 + ids.length) % ids.length;
-        setSelectedRegion(ids[prev]);
-        enterManualMode();
+        handleRegionClick(ids[prev]);
       }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [selectedRegion, enterManualMode]);
+  }, [selectedRegion, handleRegionClick]);
 
   return (
     <section
@@ -299,7 +491,13 @@ export default function BodyMap() {
               id={`panel-${region.id}`}
               aria-labelledby={`tab-${region.id}`}
             >
-              <RegionDetail region={region} />
+              <RegionDetail
+                region={region}
+                isManual={isManual}
+                isSpeaking={isSpeaking}
+                locale={locale}
+                onToggleAudio={handleToggleAudio}
+              />
             </div>
           </div>
         </div>
