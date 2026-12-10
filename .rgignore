@@ -1,0 +1,12 @@
+node_modules/
+.next/
+dist/
+out/
+.git/
+public/images/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.ico
+*.mp4
