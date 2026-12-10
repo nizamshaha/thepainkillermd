@@ -64,16 +64,10 @@ function useCountUp(target: number | null) {
 
 export default function VisitorCount() {
   const [counts, setCounts] = useState<Counts | null>(null);
-  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    // Show the last known numbers straight away, then the fresh ones.
-    try {
-      const last = JSON.parse(localStorage.getItem("tpm-visitors-last2") || "null") as (Counts & { day?: string }) | null;
-      if (last && last.total > 0) setCounts({ total: last.total, today: last.day === istDay() ? last.today : null });
-    } catch {}
     load().then((c) => {
-      if (!c) { setFailed(true); return; }
+      if (!c) return;
       try { localStorage.setItem("tpm-visitors-last2", JSON.stringify({ ...c, day: istDay() })); } catch {}
       setCounts((prev) => ({
         total: Math.max(prev?.total ?? 0, c.total),
@@ -103,26 +97,26 @@ export default function VisitorCount() {
   const total = useCountUp(counts?.total ?? null);
   const today = useCountUp(counts?.today ?? null);
 
-  if (!counts && failed) return null; // only when there has never been any number to show
-  const loading = !counts;
-  const skeleton = <span className="inline-block h-3 w-8 rounded-full bg-white/15 animate-pulse" aria-hidden="true" />;
+  if (!counts) return null; // Only render once live visitor counts are loaded
 
   return (
     <div
       className="inline-flex items-center rounded-full ring-1 ring-white/15 bg-white/[0.04] text-[13px] text-white/70 divide-x divide-white/10"
       aria-live="polite"
-      aria-label={loading ? "Loading visitor count" : `${counts.today ?? 0} visitors today, ${counts.total} in total`}
+      aria-label={`${counts.today ?? 0} visitors today, ${counts.total} in total`}
     >
-      <span className="inline-flex items-center gap-2 px-4 py-1.5">
-        <span className="relative flex h-2 w-2" aria-hidden="true">
-          <span className="absolute inline-flex h-full w-full rounded-full bg-[#4ade80] opacity-60 animate-ping" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-[#4ade80]" />
+      {counts.today !== null && (
+        <span className="inline-flex items-center gap-2 px-4 py-1.5">
+          <span className="relative flex h-2 w-2" aria-hidden="true">
+            <span className="absolute inline-flex h-full w-full rounded-full bg-[#4ade80] opacity-60 animate-ping" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-[#4ade80]" />
+          </span>
+          <span className="font-semibold text-white tabular-nums">{today.toLocaleString("en-IN")}</span>
+          <span>today</span>
         </span>
-        {loading || counts.today === null ? skeleton : <span className="font-semibold text-white tabular-nums">{today.toLocaleString("en-IN")}</span>}
-        <span>today</span>
-      </span>
+      )}
       <span className="inline-flex items-center gap-2 px-4 py-1.5">
-        {loading ? skeleton : <span className="font-semibold text-white tabular-nums">{total.toLocaleString("en-IN")}</span>}
+        <span className="font-semibold text-white tabular-nums">{total.toLocaleString("en-IN")}</span>
         <span>total visitors</span>
       </span>
     </div>

@@ -23,10 +23,10 @@ export default function Logo({ size = "md", variant = "dark", showText = true }:
       {showText && (
         <span className={`${isLight ? "flex" : "hidden min-[440px]:flex"} flex-col leading-none min-w-0 pl-3 border-l ${isLight ? "border-white/15" : "border-[var(--line)]"}`}>
           <span className={`font-display ${size === "lg" ? "text-[1.6rem]" : "text-[1.3rem]"} whitespace-nowrap ${isLight ? "text-white" : "text-[var(--ink)]"}`}>
-            Dr. Shahnawaz F Shah
+            Dr. Shahnawaz F Shah<span className="sr-only"> — </span>
           </span>
           <span className={`mt-1 text-[12px] whitespace-nowrap ${isLight ? "text-white/60" : "text-[var(--color-text-muted)]"}`}>
-            Spine &amp; pain physician
+            Interventional Spine &amp; Pain Physician
           </span>
         </span>
       )}

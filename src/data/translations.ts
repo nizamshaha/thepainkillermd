@@ -71,10 +71,10 @@ export const translations: TranslationSet = {
     gu: "તમારા દુખાવાને સમજો. કારણની સારવાર કરો. કાર્યક્ષમતા પુનઃસ્થાપિત કરો.",
   },
   "hero.subtitle": {
-    en: "Advanced pain medicine combining interventional diagnostics with compassionate, patient-centered care by Dr. Shahnawaz F Shah.",
-    hi: "डॉ. शहनवाज़ एफ शाह द्वारा उन्नत निदान को दयालु, रोगी-केंद्रित देखभाल के साथ जोड़ने वाली उन्नत दर्द चिकित्सा।",
-    mr: "डॉ. शहनवाझ एफ शाह यांनी अद्ययावत निदानाला दयाळू, रुग्ण-केंद्रित देखभालीसह जोडणारी अद्ययावत पीडा वैद्यक.",
-    gu: "ડૉ. શહનવાઝ એફ શાહ દ્વારા અદ્યતન નિદાનને કરુણાશીલ, દર્દી-કેન્દ્રિત સંભાળ સાથે જોડતી અદ્યતન પીડા ચિકિત્સા.",
+    en: "Advanced pain medicine combining interventional diagnostics with compassionate, patient-centered care.",
+    hi: "उन्नत निदान को दयालु, रोगी-केंद्रित देखभाल के साथ जोड़ने वाली उन्नत दर्द चिकित्सा।",
+    mr: "अद्ययावत निदानाला दयाळू, रुग्ण-केंद्रित देखभालीसह जोडणारी अद्ययावत पीडा वैद्यक.",
+    gu: "અદ્યતન નિદાનને કરુણાશીલ, દર્દી-કેન્દ્રિત સંભાળ સાથે જોડતી અદ્યતન પીડા ચિકિત્સા.",
   },
   "hero.credential": {
     en: "Evidence-Based Pain Medicine",

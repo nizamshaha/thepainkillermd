@@ -183,8 +183,7 @@ export default function BodyMap() {
             Where Does It Hurt?
           </h2>
           <p className="">
-            Select a region on the body map to explore conditions affecting that area.
-            Click or use keyboard arrows to navigate.
+            Select a body region to explore common pain causes, symptoms, safe self-care, and when to seek medical evaluation. Educational information — not a diagnosis.
           </p>
         </div>
 

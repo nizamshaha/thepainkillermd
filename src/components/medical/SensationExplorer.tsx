@@ -202,31 +202,6 @@ export default function SensationExplorer() {
           ))}
         </div>
 
-        {/* Pathway Legend */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-12">
-          {(Object.entries(pathwayInfo) as Array<[string, typeof pathwayInfo[keyof typeof pathwayInfo]]>).map(
-            ([key, info]) => (
-              <div
-                key={key}
-                className="pl-4 border-l-2 border-[var(--line)]"
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <div
-                    className="w-3 h-3 rounded-full"
-                    style={{ background: info.color }}
-                  />
-                  <span className="font-semibold text-sm text-[var(--color-text-primary)]">
-                    {info.label} Pain
-                  </span>
-                </div>
-                <p className="text-xs text-[var(--color-text-muted)]">
-                  {info.description}
-                </p>
-              </div>
-            )
-          )}
-        </div>
-
         {/* Sensation Grid + Detail */}
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
           {/* Grid of sensation cards */}

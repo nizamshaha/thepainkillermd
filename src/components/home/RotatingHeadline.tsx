@@ -24,25 +24,26 @@ export default function RotatingHeadline({ className = "" }: { className?: strin
 
   return (
     <div className={className}>
-      {/* Screen readers get the English headline once, not a moving target */}
-      <h1 className="sr-only">{LINES[0].text.join(" ")}</h1>
-
-      <div className="grid" aria-hidden="true">
-        {LINES.map((l, n) => (
-          <p
-            key={l.code}
-            lang={l.code}
-            className={`rotating-line [grid-area:1/1] font-semibold text-[var(--ink)] ${n === i ? "is-on" : ""} ${
-              l.code === "en"
-                ? "text-[clamp(2.6rem,4.4vw+0.6rem,4.6rem)] leading-[1.02] tracking-[-0.035em]"
-                : "text-[clamp(2.1rem,3.4vw+0.6rem,3.7rem)] leading-[1.28] tracking-[-0.01em]"
-            }`}
-          >
-            {l.text.map((line) => (
-              <span key={line} className="block">{line}</span>
-            ))}
-          </p>
-        ))}
+      <div className="grid">
+        {LINES.map((l, n) => {
+          const Tag = l.code === "en" ? "h1" : "p";
+          return (
+            <Tag
+              key={l.code}
+              lang={l.code}
+              aria-hidden={l.code !== "en" && n !== i ? true : undefined}
+              className={`rotating-line [grid-area:1/1] font-semibold text-[var(--ink)] ${n === i ? "is-on" : ""} ${
+                l.code === "en"
+                  ? "text-[clamp(2.6rem,4.4vw+0.6rem,4.6rem)] leading-[1.02] tracking-[-0.035em]"
+                  : "text-[clamp(2.1rem,3.4vw+0.6rem,3.7rem)] leading-[1.28] tracking-[-0.01em]"
+              }`}
+            >
+              {l.text.map((line) => (
+                <span key={line} className="block">{line}</span>
+              ))}
+            </Tag>
+          );
+        })}
       </div>
 
       {/* Language indicator — also lets visitors jump to a language */}

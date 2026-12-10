@@ -97,20 +97,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ================= PAIN NAVIGATOR — dark tile ================= */}
-      <section className="pt-24 sm:pt-32">
-        <div className="container-page">
-          <div className="reveal tile tile-night px-6 py-16 sm:px-16 sm:py-24 text-center bg-[radial-gradient(80%_120%_at_50%_0%,#3d1d78_0%,#170f2c_70%)]">
-            <h2 className="text-white mx-auto max-w-[18ch]">{t("painNav.title")}</h2>
-            <p className="mx-auto mt-5 max-w-2xl text-lg sm:text-xl text-white/70">{t("painNav.subtitle")}</p>
-            <div className="mt-9 flex justify-center">
-              <Button label={t("painNav.cta").replace(/\s*→\s*$/, "")} href="/pain-navigator" variant="light" size="lg" icon={<ArrowIcon />} iconPosition="right" />
-            </div>
-            <p className="mt-5 text-sm text-white/45">{t("painNav.disclaimer")}</p>
-          </div>
-        </div>
-      </section>
-
       {/* ================= BODY MAP & SENSATIONS ================= */}
       <BodyMap />
       <SensationExplorer />
