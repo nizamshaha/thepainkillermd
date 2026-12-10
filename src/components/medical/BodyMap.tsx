@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { anatomyRegions, getRegionById } from "@/data/anatomy";
-import { getBodyRegionSpeechScript, SPEECH_UI_LABELS } from "@/data/bodyMapSpeech";
+import { getBodyRegionNarration, AUDIO_UI_LABELS } from "@/data/bodyMapNarration";
 import { useLocale } from "@/lib/LanguageContext";
 import type { AnatomyRegion, Locale } from "@/lib/types";
 import { AnatomyFigure, PAIN_POINTS, RADIATE } from "@/components/medical/AnatomyFigure";
@@ -63,7 +63,7 @@ function RegionDetail({
   locale: Locale;
   onToggleAudio: () => void;
 }) {
-  const labels = SPEECH_UI_LABELS[locale] || SPEECH_UI_LABELS.en;
+  const labels = AUDIO_UI_LABELS[locale] || AUDIO_UI_LABELS.en;
   return (
     <div className="bg-white rounded-[1.75rem] ring-1 ring-[var(--hairline)] p-7 shadow-[var(--shadow-md)] min-h-[420px] transition-opacity duration-300">
       <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
@@ -84,7 +84,7 @@ function RegionDetail({
           <button
             type="button"
             onClick={onToggleAudio}
-            aria-label={labels.manualAria}
+            aria-label={labels.ariaLabel}
             className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors border ${
               isSpeaking
                 ? "bg-[var(--lavender)] text-[var(--purple-deep)] border-[var(--color-primary-200)]"
@@ -97,7 +97,7 @@ function RegionDetail({
               }`}
               aria-hidden="true"
             />
-            {isSpeaking ? labels.speakingMute : labels.readAloud}
+            {isSpeaking ? labels.playingMute : labels.listen}
           </button>
         )}
       </div>
@@ -221,6 +221,8 @@ export default function BodyMap() {
 
   const tabListRef = useRef<HTMLDivElement>(null);
   const inactivityTimerRef = useRef<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const playbackTokenRef = useRef(0);
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   const isManualRef = useRef(false);
   const isMutedRef = useRef(false);
@@ -240,12 +242,25 @@ export default function BodyMap() {
     selectedRegionRef.current = selectedRegion;
   }, [selectedRegion]);
 
+  const stopHtmlAudio = useCallback(() => {
+    const current = audioRef.current;
+    if (current) {
+      current.onended = null;
+      current.onerror = null;
+      current.pause();
+      current.currentTime = 0;
+      audioRef.current = null;
+    }
+  }, []);
+
   const cancelSpeech = useCallback(() => {
+    playbackTokenRef.current += 1;
+    stopHtmlAudio();
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
     setIsSpeaking(false);
-  }, []);
+  }, [stopHtmlAudio]);
 
   const resetInactivityTimer = useCallback(() => {
     if (inactivityTimerRef.current !== null) {
@@ -264,17 +279,15 @@ export default function BodyMap() {
     resetInactivityTimer();
   }, [resetInactivityTimer]);
 
-  const speakRegion = useCallback(
-    (regionId: string, activeLocale: Locale) => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+  const speakFallback = useCallback(
+    (text: string, activeLocale: Locale, token: number) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window) || !text) {
+        if (playbackTokenRef.current === token) {
+          setIsSpeaking(false);
+        }
         return;
       }
       window.speechSynthesis.cancel();
-      const text = getBodyRegionSpeechScript(regionId, activeLocale);
-      if (!text) {
-        setIsSpeaking(false);
-        return;
-      }
       const utterance = new SpeechSynthesisUtterance(text);
       const voices =
         voicesRef.current.length > 0
@@ -289,18 +302,84 @@ export default function BodyMap() {
       }
       utterance.rate = 0.95;
       utterance.pitch = 1.0;
-      utterance.onstart = () => setIsSpeaking(true);
-      utterance.onend = () => {
-        setIsSpeaking(false);
-        if (isManualRef.current) {
-          resetInactivityTimer();
+      utterance.onstart = () => {
+        if (playbackTokenRef.current === token) {
+          setIsSpeaking(true);
         }
       };
-      utterance.onerror = () => setIsSpeaking(false);
+      utterance.onend = () => {
+        if (playbackTokenRef.current === token) {
+          setIsSpeaking(false);
+          if (isManualRef.current) {
+            resetInactivityTimer();
+          }
+        }
+      };
+      utterance.onerror = () => {
+        if (playbackTokenRef.current === token) {
+          setIsSpeaking(false);
+        }
+      };
       setIsSpeaking(true);
       window.speechSynthesis.speak(utterance);
     },
     [resetInactivityTimer]
+  );
+
+  const speakRegion = useCallback(
+    (regionId: string, activeLocale: Locale) => {
+      if (typeof window === "undefined") {
+        return;
+      }
+      playbackTokenRef.current += 1;
+      const token = playbackTokenRef.current;
+      stopHtmlAudio();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+
+      const { slug, text } = getBodyRegionNarration(regionId, activeLocale);
+      if (!text) {
+        setIsSpeaking(false);
+        return;
+      }
+
+      const audioSrc = `/audio/body-map/${activeLocale}/${slug}.mp3`;
+      const audio = new Audio(audioSrc);
+      audio.preload = "auto";
+      audioRef.current = audio;
+
+      let fellBack = false;
+      const triggerFallback = () => {
+        if (fellBack || playbackTokenRef.current !== token) return;
+        fellBack = true;
+        stopHtmlAudio();
+        speakFallback(text, activeLocale, token);
+      };
+
+      audio.onended = () => {
+        if (playbackTokenRef.current === token) {
+          setIsSpeaking(false);
+          if (isManualRef.current) {
+            resetInactivityTimer();
+          }
+        }
+      };
+
+      audio.onerror = triggerFallback;
+
+      setIsSpeaking(true);
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch((err: unknown) => {
+          if (err instanceof DOMException && err.name === "AbortError") {
+            return;
+          }
+          triggerFallback();
+        });
+      }
+    },
+    [resetInactivityTimer, speakFallback, stopHtmlAudio]
   );
 
   // Load available Web Speech voices
@@ -318,17 +397,18 @@ export default function BodyMap() {
     };
   }, []);
 
-  // Cleanup timers and speech on unmount
+  // Cleanup timers and audio/speech on unmount
   useEffect(() => {
     return () => {
       if (inactivityTimerRef.current !== null) {
         window.clearTimeout(inactivityTimerRef.current);
       }
+      stopHtmlAudio();
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
     };
-  }, []);
+  }, [stopHtmlAudio]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -353,10 +433,13 @@ export default function BodyMap() {
 
   // Strict mute enforcement while auto-cycling
   useEffect(() => {
-    if (!isManual && typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+    if (!isManual) {
+      stopHtmlAudio();
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
     }
-  }, [isManual]);
+  }, [isManual, stopHtmlAudio]);
 
   // Re-read in newly selected language when user switches language during Manual Mode
   useEffect(() => {

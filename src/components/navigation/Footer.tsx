@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import Logo from "@/components/ui/Logo";
 import Flag from "@/components/ui/Flag";
 import VisitorCount from "@/components/ui/VisitorCount";
@@ -105,6 +106,9 @@ export default function Footer() {
               <p className="text-[13px] text-white/35">
                 © {new Date().getFullYear()} THE PAINKILLER MD. All rights reserved.
               </p>
+              <p className="text-[12px] text-white/35">
+                Voice synthesis powered by Indic-Speak (Bodhan AI / AI4Bharat)
+              </p>
               <VisitorCount />
             </div>
           </div>
@@ -127,12 +131,12 @@ export default function Footer() {
         >
           <WhatsAppIcon className="w-4 h-4" /> {t("cta.whatsapp")}
         </a>
-        <a
+        <Link
           href="/#book"
           className="flex-1 justify-center whitespace-nowrap flex items-center gap-1.5 px-3 py-2 rounded-full text-[13px] bg-[var(--signal)] text-white text-sm font-semibold hover:bg-[var(--signal-dark)] transition-colors min-h-[44px]"
         >
           <CalendarIcon className="w-4 h-4" /> {t("nav.contact").split(" ")[0]}
-        </a>
+        </Link>
       </div>
     </>
   );
