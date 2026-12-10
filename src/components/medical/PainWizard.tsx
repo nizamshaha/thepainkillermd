@@ -5,6 +5,8 @@ import { useState, useCallback, useEffect } from "react";
 import { wizardSteps, evaluateWizardAnswers } from "@/data/wizard";
 import type { WizardResult, WizardStep } from "@/lib/types";
 import { useT } from "@/lib/useT";
+import { useLocale } from "@/lib/LanguageContext";
+import { SUBPAGES_UI } from "@/data/subpagesI18n";
 import Button from "@/components/ui/Button";
 import AssessmentReport from "@/components/medical/AssessmentReport";
 import LivePainFigure, { describePain } from "@/components/medical/LivePainFigure";
@@ -328,6 +330,8 @@ function YesNoStep({
 
 export default function PainWizard({ initialRegions, embedded = false }: { initialRegions?: string[]; embedded?: boolean } = {}) {
   const t = useT();
+  const { locale } = useLocale();
+  const pw = (SUBPAGES_UI[locale] || SUBPAGES_UI.en).painWizard;
   const preset = initialRegions && initialRegions.length > 0;
   // When opened from the Pain Navigator, the body areas are already chosen: start on question 2
   const [currentStep, setCurrentStep] = useState(preset ? 2 : 1);
@@ -420,13 +424,13 @@ export default function PainWizard({ initialRegions, embedded = false }: { initi
         <div className="container-page">
           <div className="reveal tile overflow-hidden grid lg:grid-cols-2 items-center gap-10 p-8 sm:p-14 bg-[radial-gradient(90%_120%_at_100%_0%,#efe7fd_0%,#f4f1fb_60%)]">
             <div>
-              <p className="kicker">Interactive assessment · 2 minutes</p>
+              <p className="kicker">{pw.kicker}</p>
               <h2 id="wizard-title" className="text-[var(--ink)]">{t("assessment.title")}</h2>
               <p className="mt-5 text-lg sm:text-xl text-[var(--grey)] max-w-xl">{t("assessment.subtitle")}</p>
               <ul className="mt-6 space-y-2 text-[15px] text-[var(--ink)]">
-                <li className="flex gap-2"><span className="text-[var(--purple)]">●</span> Watch your pain appear on the body as you answer</li>
-                <li className="flex gap-2"><span className="text-[var(--purple)]">●</span> {totalSteps} simple questions, tap to answer</li>
-                <li className="flex gap-2"><span className="text-[var(--purple)]">●</span> Get a personal report you can save or share with Dr. Shah</li>
+                <li className="flex gap-2"><span className="text-[var(--purple)]">●</span> {pw.bullet1}</li>
+                <li className="flex gap-2"><span className="text-[var(--purple)]">●</span> {totalSteps} {pw.bullet2Suffix}</li>
+                <li className="flex gap-2"><span className="text-[var(--purple)]">●</span> {pw.bullet3}</li>
               </ul>
               <div className="mt-9">
                 <Button label={t("assessment.start")} variant="primary" size="lg" onClick={() => setIsOpen(true)} />
@@ -434,7 +438,7 @@ export default function PainWizard({ initialRegions, embedded = false }: { initi
             </div>
             <div className="rounded-[1.75rem] bg-white/70 p-6 ring-1 ring-white">
               <LivePainFigure regions={["back", "leg"]} qualities={["shooting"]} intensity={7} radiates />
-              <p className="mt-4 text-center text-sm text-[var(--grey)]">Example: lower back pain that shoots down the leg</p>
+              <p className="mt-4 text-center text-sm text-[var(--grey)]">{pw.exampleCaption}</p>
             </div>
           </div>
         </div>
@@ -453,7 +457,7 @@ export default function PainWizard({ initialRegions, embedded = false }: { initi
         {/* progress */}
         <div className="max-w-5xl mx-auto mb-8" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Assessment progress">
           <div className="flex justify-between text-sm text-[var(--grey)] mb-2">
-            <span>{result ? "Your report" : `${t("assessment.step")} ${currentStep} ${t("assessment.of")} ${totalSteps} · ${getStepTitle(step)}`}</span>
+            <span>{result ? pw.yourReport : `${t("assessment.step")} ${currentStep} ${t("assessment.of")} ${totalSteps} · ${getStepTitle(step)}`}</span>
             <span className="font-semibold text-[var(--purple)]">{progress}%</span>
           </div>
           <div className="h-1.5 rounded-full bg-[var(--mist)] overflow-hidden">
@@ -468,7 +472,7 @@ export default function PainWizard({ initialRegions, embedded = false }: { initi
               <LivePainFigure regions={regions} qualities={qualities} intensity={intensity} radiates={radiates} radiationPattern={radiationPattern} />
             </div>
             <div>
-              <p className={`text-sm font-semibold text-[var(--purple)] ${result ? "" : "mt-6 text-center"}`}>Your pain picture</p>
+              <p className={`text-sm font-semibold text-[var(--purple)] ${result ? "" : "mt-6 text-center"}`}>{pw.painPicture}</p>
               <p className={`mt-1 text-[15px] text-[var(--ink)] ${result ? "" : "text-center"}`}>{describePain({ regions, qualities, intensity, radiates })}</p>
             </div>
           </aside>
@@ -478,7 +482,7 @@ export default function PainWizard({ initialRegions, embedded = false }: { initi
               {/* compact live picture for phones */}
               <div className="lg:hidden -mx-2 -mt-2 mb-5 rounded-2xl bg-[var(--mist)] p-3 flex items-center gap-3">
                 <div className="w-[132px] shrink-0"><LivePainFigure regions={regions} qualities={qualities} intensity={intensity} radiates={radiates} radiationPattern={radiationPattern} compact /></div>
-                <p className="text-[13px] leading-snug text-[var(--ink)]"><span className="block font-semibold text-[var(--purple)]">Your pain picture</span>{describePain({ regions, qualities, intensity, radiates })}</p>
+                <p className="text-[13px] leading-snug text-[var(--ink)]"><span className="block font-semibold text-[var(--purple)]">{pw.painPicture}</span>{describePain({ regions, qualities, intensity, radiates })}</p>
               </div>
               <div key={currentStep} className="step-in">
                 <h3 className="text-2xl sm:text-[1.75rem] !leading-tight text-[var(--ink)] mb-6">{getStepQuestion(step)}</h3>
@@ -502,7 +506,7 @@ export default function PainWizard({ initialRegions, embedded = false }: { initi
                 <div className="relative flex items-center gap-3">
                   {idle && (
                     <span className="hint-nudge absolute right-0 -top-7 sm:static whitespace-nowrap text-sm font-medium text-[var(--purple)] flex items-center gap-1" aria-live="polite">
-                      {canAdvance ? "Tap Next to continue" : "Choose an answer above"}
+                      {canAdvance ? pw.tapNext : pw.chooseAnswer}
                       {canAdvance && (
                         <svg viewBox="0 0 24 24" className="w-4 h-4 hint-right" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                       )}

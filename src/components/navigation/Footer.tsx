@@ -7,6 +7,7 @@ import VisitorCount from "@/components/ui/VisitorCount";
 import { useT } from "@/lib/useT";
 import { useLocale } from "@/lib/LanguageContext";
 import { HOME_UI } from "@/data/homeI18n";
+import { SUBPAGES_UI } from "@/data/subpagesI18n";
 import NewsletterSignup from "@/components/ui/NewsletterSignup";
 import { PhoneIcon, WhatsAppIcon, CalendarIcon } from "@/components/ui/Icons";
 
@@ -14,6 +15,7 @@ export default function Footer() {
   const t = useT();
   const { locale } = useLocale();
   const footerUi = (HOME_UI[locale] || HOME_UI.en).footer;
+  const mobileBar = (SUBPAGES_UI[locale] || SUBPAGES_UI.en).mobileBar;
 
   return (
     <>
@@ -113,7 +115,7 @@ export default function Footer() {
           href="tel:+919769682366"
           className="flex-1 justify-center whitespace-nowrap flex items-center gap-1.5 px-3 py-2 rounded-full text-[13px] bg-[var(--color-primary-900)] text-white text-sm font-semibold hover:bg-[var(--color-primary-800)] transition-colors min-h-[44px]"
         >
-          <PhoneIcon className="w-4 h-4" /> {t("cta.call")}
+          <PhoneIcon className="w-4 h-4 shrink-0" /> {mobileBar.call}
         </a>
         <a
           href="https://wa.me/919769682366"
@@ -121,13 +123,13 @@ export default function Footer() {
           rel="noopener noreferrer"
           className="flex-1 justify-center whitespace-nowrap flex items-center gap-1.5 px-3 py-2 rounded-full text-[13px] bg-[#178a4c] text-white text-sm font-semibold hover:bg-[#127440] transition-colors min-h-[44px]"
         >
-          <WhatsAppIcon className="w-4 h-4" /> {t("cta.whatsapp")}
+          <WhatsAppIcon className="w-4 h-4 shrink-0" /> {mobileBar.whatsapp}
         </a>
         <Link
           href="/#book"
           className="flex-1 justify-center whitespace-nowrap flex items-center gap-1.5 px-3 py-2 rounded-full text-[13px] bg-[var(--signal)] text-white text-sm font-semibold hover:bg-[var(--signal-dark)] transition-colors min-h-[44px]"
         >
-          <CalendarIcon className="w-4 h-4" /> {t("nav.contact").split(" ")[0]}
+          <CalendarIcon className="w-4 h-4 shrink-0" /> {mobileBar.book}
         </Link>
       </div>
     </>

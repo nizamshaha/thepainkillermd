@@ -4,19 +4,13 @@ import Glyph from "@/components/ui/Glyph";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import Button from "@/components/ui/Button";
 import { useT } from "@/lib/useT";
-
-const firstVisitSteps = [
-  { step: "01", title: "Listen", desc: "We hear your complete pain story without interruption." },
-  { step: "02", title: "Assess", desc: "Comprehensive clinical examination and functional assessment." },
-  { step: "03", title: "Understand", desc: "We explain what we've found using clear, accessible language." },
-  { step: "04", title: "Explain", desc: "Detailed education about your condition and pain mechanisms." },
-  { step: "05", title: "Plan", desc: "Collaborative treatment planning tailored to your goals." },
-  { step: "06", title: "Treat", desc: "Evidence-based interventions delivered with precision." },
-  { step: "07", title: "Follow-Up", desc: "Ongoing monitoring and adjustment for optimal outcomes." },
-];
+import { useLocale } from "@/lib/LanguageContext";
+import { SUBPAGES_UI } from "@/data/subpagesI18n";
 
 export default function ClinicPage() {
   const t = useT();
+  const { locale } = useLocale();
+  const ui = (SUBPAGES_UI[locale] || SUBPAGES_UI.en).clinicPage;
   return (
     <>
       <Breadcrumbs items={[{ label: t("nav.clinic") }]} />
@@ -25,7 +19,7 @@ export default function ClinicPage() {
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="mb-4">{t("clinic.title")}</h1>
           <p className="text-lg sm:text-xl text-white/85 max-w-2xl mx-auto">
-            A calm, professional environment designed for comfortable consultation and advanced interventional procedures.
+            {ui.subtitle}
           </p>
         </div>
       </section>
@@ -34,7 +28,7 @@ export default function ClinicPage() {
         <section className="mb-12 reveal">
           <h2 className="text-2xl text-[var(--color-text-primary)] mb-6 text-center">{t("clinic.firstVisit")}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4">
-            {firstVisitSteps.map((s) => (
+            {ui.firstVisitSteps.map((s) => (
               <div key={s.step} className="p-4 rounded-[1.5rem] ring-1 ring-[var(--hairline)] bg-[var(--mist)] text-center reveal">
                 <div className="w-10 h-10 rounded-full bg-[var(--color-clinical-500)] text-white font-bold text-sm flex items-center justify-center mx-auto mb-2">
                   {s.step}
@@ -49,13 +43,13 @@ export default function ClinicPage() {
         <section className="mb-12 grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="p-6 rounded-[1.5rem] ring-1 ring-[var(--hairline)] bg-[var(--mist)] reveal">
             <h3 className="text-lg font-bold text-[var(--color-text-primary)] mb-4"><Glyph e="📍" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {t("clinic.location")}</h3>
-            <p className="text-[var(--color-text-secondary)] font-medium">319, Aai Mata Road, Parvat Patiya, Surat, Gujarat 395010</p>
-            <p className="text-sm text-[var(--color-text-muted)] mt-2">Interventional Spine &amp; Pain Management Centre at Unity Hospital</p>
+            <p className="text-[var(--color-text-secondary)] font-medium">{ui.address}</p>
+            <p className="text-sm text-[var(--color-text-muted)] mt-2">{ui.hospitalNote}</p>
           </div>
           <div className="p-6 rounded-[1.5rem] ring-1 ring-[var(--hairline)] bg-[var(--mist)] reveal">
             <h3 className="text-lg font-bold text-[var(--color-text-primary)] mb-4"><Glyph e="🕐" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {t("clinic.hours")}</h3>
-            <p className="text-[var(--color-text-secondary)]">Mon — Sat: 10:00 AM — 6:00 PM</p>
-            <p className="text-sm text-[var(--color-text-muted)] mt-2">Sunday &amp; Public Holidays: Closed</p>
+            <p className="text-[var(--color-text-secondary)]">{ui.hours}</p>
+            <p className="text-sm text-[var(--color-text-muted)] mt-2">{ui.closedNote}</p>
           </div>
           <div className="p-6 rounded-[1.5rem] ring-1 ring-[var(--hairline)] bg-[var(--mist)] reveal">
             <h3 className="text-lg font-bold text-[var(--color-text-primary)] mb-4"><Glyph e="🏥" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {t("clinic.facilities")}</h3>

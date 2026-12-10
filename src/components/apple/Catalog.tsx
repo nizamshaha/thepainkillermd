@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useLocale } from "@/lib/LanguageContext";
+import { SUBPAGES_UI } from "@/data/subpagesI18n";
 
 export type CatalogItem = { href: string; title: string; desc: string; group: string; tag?: string };
 
@@ -16,6 +18,8 @@ export default function Catalog({
   placeholder: string;
   ctaLabel: string;
 }) {
+  const { locale } = useLocale();
+  const allLabel = (SUBPAGES_UI[locale] || SUBPAGES_UI.en).catalogAll;
   const [q, setQ] = useState("");
   const [group, setGroup] = useState<string>("all");
   const groups = useMemo(() => Array.from(new Set(items.map((i) => i.group))), [items]);
@@ -50,7 +54,7 @@ export default function Catalog({
                   onClick={() => setGroup(g)}
                   className={`h-9 px-4 rounded-full text-sm font-medium transition-colors ${group === g ? "bg-[var(--purple)] text-white" : "bg-white ring-1 ring-inset ring-[var(--hairline)] text-[var(--grey)] hover:text-[var(--ink)]"}`}
                 >
-                  {g === "all" ? "All" : groupLabels[g] || g}
+                  {g === "all" ? allLabel : groupLabels[g] || g}
                   <span className={`ml-1.5 text-xs ${group === g ? "text-white/70" : "text-[var(--grey)]/70"}`}>
                     {g === "all" ? items.length : items.filter((i) => i.group === g).length}
                   </span>

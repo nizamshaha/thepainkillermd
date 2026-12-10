@@ -5,33 +5,19 @@ import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import Button from "@/components/ui/Button";
 import { CalendarIcon, CheckIcon, PhoneIcon, WhatsAppIcon } from "@/components/ui/Icons";
 import { useT } from "@/lib/useT";
+import { useLocale } from "@/lib/LanguageContext";
+import { SUBPAGES_UI } from "@/data/subpagesI18n";
 
-const qualifications = [
-  { key: "doctor.degree1", note: "Specialization in Anaesthesiology and Acute/Critical Pain Care" },
-  { key: "doctor.degree2", note: "Fellowship recognizing clinical excellence in interventional pain medicine" },
-  { key: "doctor.degree3", note: "Comprehensive chronic pain medicine fellowship accredited by Maharashtra University of Health Sciences" },
-  { key: "doctor.degree4", note: "Specialized interventional training in multimodal pain care and regenerative therapies" },
-];
-
-const expertise = {
-  Spine: [
-    "Spinal pain (cervical, thoracic, lumbar)",
-    "Sciatica and nerve root compression",
-    "Facet joint pain and arthropathy",
-    "Spinal stenosis management",
-    "Sacroiliac joint dysfunction",
-  ],
-  "Procedures & beyond the spine": [
-    "Radiofrequency ablation procedures",
-    "Fluoroscopy-guided injections",
-    "Neuromodulation and spinal cord stimulation",
-    "Complex Regional Pain Syndrome (CRPS)",
-    "Knee and joint pain management",
-  ],
-};
+const qualificationKeys = ["doctor.degree1", "doctor.degree2", "doctor.degree3", "doctor.degree4"];
 
 export default function DoctorPage() {
   const t = useT();
+  const { locale } = useLocale();
+  const ui = (SUBPAGES_UI[locale] || SUBPAGES_UI.en).doctorPage;
+  const expertise = [
+    { group: ui.expertiseSpineTitle, items: ui.expertiseSpineItems },
+    { group: ui.expertiseBeyondTitle, items: ui.expertiseBeyondItems },
+  ];
   return (
     <>
       <Breadcrumbs items={[{ label: t("nav.about") }]} />
@@ -70,11 +56,11 @@ export default function DoctorPage() {
         <div className="container-page grid lg:grid-cols-12 gap-10">
           <h2 className="lg:col-span-4 text-[var(--ink)]">{t("doctor.educationTitle")}</h2>
           <ol className="lg:col-span-8 relative border-l border-[var(--color-primary-200)] ml-2">
-            {qualifications.map((q, i) => (
-              <li key={q.key} className="relative pl-8 pb-10 last:pb-0">
+            {qualificationKeys.map((key, i) => (
+              <li key={key} className="relative pl-8 pb-10 last:pb-0">
                 <span className={`absolute -left-[7px] top-1.5 h-3.5 w-3.5 rounded-full ring-4 ring-[var(--paper)] ${i === 0 ? "bg-[var(--signal)]" : "bg-[var(--ink)]"}`} aria-hidden="true" />
-                <h3 className="text-[var(--ink)]">{t(q.key)}</h3>
-                <p className="mt-1 text-[var(--color-text-secondary)]">{q.note}</p>
+                <h3 className="text-[var(--ink)]">{t(key)}</h3>
+                <p className="mt-1 text-[var(--color-text-secondary)]">{ui.qualificationsNotes[i]}</p>
               </li>
             ))}
           </ol>
@@ -106,7 +92,7 @@ export default function DoctorPage() {
         <div className="container-page grid lg:grid-cols-12 gap-10">
           <h2 className="lg:col-span-4 text-[var(--ink)]">{t("doctor.expertise")}</h2>
           <div className="lg:col-span-8 grid sm:grid-cols-2 gap-10">
-            {Object.entries(expertise).map(([group, items]) => (
+            {expertise.map(({ group, items }) => (
               <div key={group}>
                 <h3 className="text-[var(--iris)] text-base">{group}</h3>
                 <ul className="mt-4 border-t border-[var(--line)]">

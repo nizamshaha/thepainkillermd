@@ -8,6 +8,8 @@ import { conditions } from "@/data/conditions";
 import { procedures } from "@/data/procedures";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import { useT } from "@/lib/useT";
+import { useLocale } from "@/lib/LanguageContext";
+import { SUBPAGES_UI } from "@/data/subpagesI18n";
 
 const categories = [
   { name: "Spine", icon: "🦴", description: "Understanding spinal conditions, disc problems, and back pain." },
@@ -29,6 +31,8 @@ const CATEGORY_ALIASES: Record<string, string[]> = {
 
 export default function EducationPage() {
   const t = useT();
+  const { locale } = useLocale();
+  const ui = (SUBPAGES_UI[locale] || SUBPAGES_UI.en).educationPage;
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const visibleArticles = activeCategory
@@ -43,7 +47,7 @@ export default function EducationPage() {
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="mb-4">{t("education.title")}</h1>
           <p className="text-lg sm:text-xl text-white/85 max-w-2xl mx-auto">
-            Evidence-based articles and resources to help you understand pain, its mechanisms, and treatment approaches.
+            {ui.subtitle}
           </p>
         </div>
       </section>
@@ -58,13 +62,14 @@ export default function EducationPage() {
                 onClick={() => setActiveCategory(null)}
                 className="text-sm font-semibold text-[var(--purple)] hover:underline min-h-[44px] px-2"
               >
-                Show all articles
+                {ui.clearFilter}
               </button>
             )}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {categories.map((cat) => {
               const isSelected = activeCategory === cat.name;
+              const locCat = ui.categories[cat.name];
               return (
                 <button
                   key={cat.name}
@@ -80,8 +85,8 @@ export default function EducationPage() {
                   <span className="mb-3 h-11 w-11 rounded-full bg-[var(--lavender)] text-[var(--purple)] flex items-center justify-center">
                     <Glyph e={cat.icon} />
                   </span>
-                  <h3 className="font-bold text-[var(--color-text-primary)] mb-1">{cat.name}</h3>
-                  <p className="text-sm text-[var(--color-text-secondary)]">{cat.description}</p>
+                  <h3 className="font-bold text-[var(--color-text-primary)] mb-1">{locCat?.label || cat.name}</h3>
+                  <p className="text-sm text-[var(--color-text-secondary)]">{locCat?.description || cat.description}</p>
                 </button>
               );
             })}
@@ -91,7 +96,7 @@ export default function EducationPage() {
         {/* Educational Articles */}
         <section className="mb-12 reveal" aria-labelledby="edu-articles-heading">
           <h2 id="edu-articles-heading" className="text-2xl text-[var(--color-text-primary)] mb-6">
-            {activeCategory ? `${activeCategory} Articles` : "Educational Articles"}
+            {activeCategory ? (ui.categories[activeCategory]?.label || activeCategory) : t("education.title")}
           </h2>
           {visibleArticles.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 /*
  * Minimal interface sounds, synthesised with Web Audio (no audio files).
@@ -59,12 +59,34 @@ function whoosh() {
 const CLICKABLE = 'button, a[href], [role="button"], [role="tab"], [role="checkbox"], [role="radio"], input[type="range"], summary';
 const VISUAL = 'svg[role="img"], svg[role="group"], figure, .tile, .diagram-card, .anim-step, #body-map svg, main img';
 
+const SOUND_EVENT = "tpm-sound-change";
+
+function subscribeSound(cb: () => void) {
+  window.addEventListener("storage", cb);
+  window.addEventListener(SOUND_EVENT, cb);
+  return () => {
+    window.removeEventListener("storage", cb);
+    window.removeEventListener(SOUND_EVENT, cb);
+  };
+}
+
+function getSoundSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    muted = window.localStorage.getItem("tpm-sound") === "off";
+  } catch {}
+  return muted;
+}
+
+function getSoundServerSnapshot(): boolean {
+  return false;
+}
+
 export default function SoundFX() {
-  const [isMuted, setMuted] = useState(false);
+  const isMuted = useSyncExternalStore(subscribeSound, getSoundSnapshot, getSoundServerSnapshot);
 
   useEffect(() => {
     try { muted = localStorage.getItem("tpm-sound") === "off"; } catch {}
-    setMuted(muted);
 
     const onDown = (e: PointerEvent) => {
       unlocked = true;
@@ -105,8 +127,8 @@ export default function SoundFX() {
 
   const toggle = () => {
     muted = !muted;
-    setMuted(muted);
     try { localStorage.setItem("tpm-sound", muted ? "off" : "on"); } catch {}
+    window.dispatchEvent(new Event(SOUND_EVENT));
     if (!muted) { unlocked = true; click(); }
   };
 
@@ -117,7 +139,7 @@ export default function SoundFX() {
       aria-pressed={!isMuted}
       aria-label={isMuted ? "Turn interface sounds on" : "Turn interface sounds off"}
       title={isMuted ? "Sounds off" : "Sounds on"}
-      className="fixed left-4 bottom-24 md:bottom-6 z-50 h-10 w-10 rounded-full frost ring-1 ring-[var(--hairline)] text-[var(--purple)] flex items-center justify-center shadow-[var(--shadow-md)] hover:ring-[var(--lilac)] transition"
+      className="hidden md:flex fixed left-4 bottom-6 z-50 h-10 w-10 rounded-full frost ring-1 ring-[var(--hairline)] text-[var(--purple)] items-center justify-center shadow-[var(--shadow-md)] hover:ring-[var(--lilac)] transition"
     >
       <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M4 9v6h4l5 4V5L8 9H4Z" />
