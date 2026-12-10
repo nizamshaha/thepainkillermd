@@ -132,7 +132,7 @@ function ReviewerAvatar({ review }: { review: GoogleReview }) {
           alt={review.authorName}
           width={72}
           height={72}
-          loading="lazy"
+          loading="eager"
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
           className="w-[72px] h-[72px] rounded-full object-cover border-[3px] border-white shadow-[0_3px_10px_rgba(0,0,0,0.14)] bg-[#e2e8f0]"

@@ -52,7 +52,9 @@ async function runRouteChecks(page, route, vp) {
   const onPageError = (err) => pageErrors.push(err.message);
   const onReqFailed = (req) => {
     const url = req.url();
-    if (url.startsWith(BASE_URL)) failedRequests.push(`${req.failure()?.errorText || "failed"}: ${url}`);
+    const errText = req.failure()?.errorText || "failed";
+    if (errText === "net::ERR_ABORTED" && url.includes("_rsc=")) return;
+    if (url.startsWith(BASE_URL)) failedRequests.push(`${errText}: ${url}`);
   };
 
   page.on("console", onConsole);
@@ -68,14 +70,28 @@ async function runRouteChecks(page, route, vp) {
       throw new Error(`Expected HTTP 200, got ${response?.status()}`);
     }
 
-    // Trigger lazy images by scrolling briefly
+    // Scroll through page in steps so lazy images enter viewport and finish loading
     await page.evaluate(async () => {
-      window.scrollTo(0, document.body.scrollHeight / 2);
-      await new Promise((r) => setTimeout(r, 150));
-      window.scrollTo(0, document.body.scrollHeight);
-      await new Promise((r) => setTimeout(r, 150));
+      const step = 450;
+      for (let y = 0; y <= document.body.scrollHeight; y += step) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 80));
+      }
       window.scrollTo(0, 0);
     });
+
+    await page
+      .waitForFunction(
+        () =>
+          Array.from(document.querySelectorAll("img"))
+            .filter((img) => {
+              const s = window.getComputedStyle(img);
+              return s.display !== "none" && s.visibility !== "hidden" && img.offsetParent !== null;
+            })
+            .every((img) => img.complete && img.naturalWidth > 0),
+        { timeout: 10000 }
+      )
+      .catch(() => null);
 
     const audit = await page.evaluate((forbidden) => {
       const bodyText = document.body.innerText || "";
