@@ -31,6 +31,9 @@ const gujarati = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://thepainkillermd.in"),
+  alternates: {
+    canonical: "./",
+  },
   title: {
     default: "THE PAINKILLER MD — Evidence-Based Pain Medicine | Dr. Shahnawaz F Shah",
     template: "%s | THE PAINKILLER MD",
@@ -53,12 +56,12 @@ export const metadata: Metadata = {
   authors: [{ name: "Dr. Shahnawaz F Shah" }],
   icons: {
     icon: [
-      { url: "/favicon-96x96.png?v=2", type: "image/png", sizes: "96x96" },
-      { url: "/favicon-48x48.png?v=2", type: "image/png", sizes: "48x48" },
-      { url: "/favicon.ico?v=2", sizes: "any" },
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon-48x48.png", type: "image/png", sizes: "48x48" },
+      { url: "/favicon-96x96.png", type: "image/png", sizes: "96x96" },
+      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
     ],
-    shortcut: [{ url: "/favicon.ico?v=2" }],
-    apple: [{ url: "/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   manifest: "/site.webmanifest",
   openGraph: {

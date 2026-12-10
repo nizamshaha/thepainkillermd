@@ -16,3 +16,10 @@ This repository uses **agentmemory** (https://github.com/rohitg00/agentmemory) f
 - **ZERO SENSITIVE DATA**: Never save, record, or share passwords, API keys, tokens (Supabase, Vercel, GoDaddy, Hostinger, GitHub), private keys, or `.env` files.
 - **ZERO PATIENT PHI/PII**: Never record confidential patient health information, private clinical histories, phone numbers, or email addresses.
 - All stored knowledge must be technical architectural decisions, bug solutions, and UI/code patterns only.
+
+
+## Execution & Terminal Rules (Windows)
+- Use ONLY native IDE file-search/read tools—NEVER run `rg`, `grep`, or `findstr` in terminal commands.
+- Never start long-running dev/watch servers (`npm run dev`, `next dev`) or leave background terminal tasks running.
+- Always pass `--no-pager` to git commands, `--yes` to CLI prompts, and run `git pull --rebase origin main` before `git push`.
+- Keep `npm run build` in the foreground and finish cleanly in one pass.
