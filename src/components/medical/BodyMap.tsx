@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { anatomyRegions, getRegionById } from "@/data/anatomy";
 import { getBodyRegionNarration, AUDIO_UI_LABELS } from "@/data/bodyMapNarration";
+import { BODY_MAP_UI, BODY_MAP_REGIONS_I18N } from "@/data/bodyMapI18n";
 import { useLocale } from "@/lib/LanguageContext";
 import type { AnatomyRegion, Locale } from "@/lib/types";
 import { AnatomyFigure, PAIN_POINTS, RADIATE } from "@/components/medical/AnatomyFigure";
@@ -15,34 +16,46 @@ function BodySilhouette({
   onRegionHover,
   onRegionClick,
   hoveredRegion,
+  locale,
 }: {
   activeRegion: string | null;
   hoveredRegion: string | null;
   onRegionHover: (id: string | null) => void;
   onRegionClick: (id: string) => void;
+  locale: Locale;
 }) {
+  const ui = BODY_MAP_UI[locale] || BODY_MAP_UI.en;
   const focusId = activeRegion || hoveredRegion;
-  const focus = focusId ? PAIN_POINTS[focusId] : null;
+  const focusLabel = focusId
+    ? BODY_MAP_REGIONS_I18N[focusId]?.[locale]?.label || PAIN_POINTS[focusId]?.label
+    : null;
+  const radiateNote =
+    activeRegion && activeRegion in ui.radiateNotes
+      ? ui.radiateNotes[activeRegion as keyof typeof ui.radiateNotes]
+      : null;
+
   return (
     <div className="w-full max-w-[460px] mx-auto">
       <div className="relative rounded-[1.75rem] bg-[var(--mist)] px-4 pt-12 pb-6">
         <p className="absolute top-4 left-0 right-0 text-center text-sm font-medium text-[var(--ink)] h-5" aria-live="polite">
-          {focus ? focus.label : "Tap a point to explore"}
+          {focusLabel ? focusLabel : ui.tapHint}
         </p>
         <div className="grid grid-cols-2 gap-2">
           {(["front", "back"] as const).map((v) => (
             <figure key={v} className="m-0">
               <AnatomyFigure view={v} activeRegion={activeRegion} hoveredRegion={hoveredRegion} onHover={onRegionHover} onSelect={onRegionClick} />
-              <figcaption className="mt-2 text-center text-xs font-medium uppercase tracking-[0.12em] text-[var(--grey)]">{v === "front" ? "Front" : "Back"}</figcaption>
+              <figcaption className="mt-2 text-center text-xs font-medium uppercase tracking-[0.12em] text-[var(--grey)]">
+                {v === "front" ? ui.front : ui.back}
+              </figcaption>
             </figure>
           ))}
         </div>
       </div>
       <p className="text-center text-sm mt-3 min-h-[2.5rem] text-[var(--color-text-muted)]" aria-live="polite">
-        {activeRegion && RADIATE[activeRegion] ? (
-          <span className="text-[#9b1c3c] font-medium">{RADIATE[activeRegion].note}</span>
+        {activeRegion && RADIATE[activeRegion] && radiateNote ? (
+          <span className="text-[#9b1c3c] font-medium">{radiateNote}</span>
         ) : (
-          "Select a point on the body, or choose an area above"
+          ui.selectHint
         )}
       </p>
     </div>
@@ -64,19 +77,29 @@ function RegionDetail({
   onToggleAudio: () => void;
 }) {
   const labels = AUDIO_UI_LABELS[locale] || AUDIO_UI_LABELS.en;
+  const ui = BODY_MAP_UI[locale] || BODY_MAP_UI.en;
+  const localized = BODY_MAP_REGIONS_I18N[region.id]?.[locale] || BODY_MAP_REGIONS_I18N[region.id]?.en;
+  const displayLabel = localized?.label || region.label;
+  const displayConditions = localized?.conditions || region.conditions;
+  const displayMechanisms = localized?.mechanisms || region.mechanisms;
+  const displayNerves = localized?.nerves || region.nerves;
+
   return (
     <div className="bg-white rounded-[1.75rem] ring-1 ring-[var(--hairline)] p-7 shadow-[var(--shadow-md)] min-h-[420px] transition-opacity duration-300">
       <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-[var(--lavender)] flex items-center justify-center">
             <span className="text-[var(--color-clinical-600)] font-bold text-lg">
-              {region.name.charAt(0)}
+              {displayLabel.charAt(0)}
             </span>
           </div>
           <div>
             <h3 className="text-xl font-bold text-[var(--color-text-primary)]">
-              {region.label}
+              {displayLabel}
             </h3>
+            <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
+              {isManual ? ui.manualModeHint : ui.autoModeHint}
+            </p>
           </div>
         </div>
 
@@ -105,10 +128,10 @@ function RegionDetail({
       {/* Conditions */}
       <div className="mb-4">
         <h4 className="text-[15px] font-semibold text-[var(--ink)] mb-2">
-          Common Conditions
+          {ui.commonConditions}
         </h4>
         <div className="flex flex-wrap gap-2">
-          {region.conditions.map((c) => (
+          {displayConditions.map((c) => (
             <span
               key={c}
               className="inline-block px-3 py-1 text-sm font-medium rounded-full bg-[var(--color-primary-50)] text-[var(--color-primary-700)] border border-[var(--color-primary-200)]"
@@ -122,10 +145,10 @@ function RegionDetail({
       {/* Mechanisms */}
       <div className="mb-4">
         <h4 className="text-[15px] font-semibold text-[var(--ink)] mb-2">
-          Clinical Mechanisms
+          {ui.clinicalMechanisms}
         </h4>
         <ul className="space-y-1.5">
-          {region.mechanisms.map((m, i) => (
+          {displayMechanisms.map((m, i) => (
             <li key={i} className="flex items-start gap-2 text-sm text-[var(--color-text-secondary)]">
               <span className="mt-1 w-1.5 h-1.5 rounded-full bg-[var(--color-clinical-500)] flex-shrink-0" />
               {m}
@@ -135,13 +158,13 @@ function RegionDetail({
       </div>
 
       {/* Nerves */}
-      {region.nerves && region.nerves.length > 0 && (
+      {displayNerves && displayNerves.length > 0 && (
         <div className="mb-4">
           <h4 className="text-[15px] font-semibold text-[var(--ink)] mb-2">
-            Relevant Nerves
+            {ui.relevantNerves}
           </h4>
           <div className="flex flex-wrap gap-2">
-            {region.nerves.map((n) => (
+            {displayNerves.map((n) => (
               <span
                 key={n}
                 className="inline-block px-3 py-1 text-xs font-medium rounded-full bg-[var(--lavender)] text-[var(--purple-deep)] border border-[var(--color-primary-200)]"
@@ -157,7 +180,7 @@ function RegionDetail({
       {region.vertebrae && region.vertebrae.length > 0 && (
         <div>
           <h4 className="text-[15px] font-semibold text-[var(--ink)] mb-2">
-            Spinal Levels
+            {ui.spinalLevels}
           </h4>
           <div className="flex flex-wrap gap-2">
             {region.vertebrae.map((v) => (
@@ -508,6 +531,8 @@ export default function BodyMap() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [selectedRegion, handleRegionClick]);
 
+  const sectionUi = BODY_MAP_UI[locale] || BODY_MAP_UI.en;
+
   return (
     <section
       id="body-map"
@@ -521,10 +546,10 @@ export default function BodyMap() {
             id="body-map-title"
             className="text-[var(--color-text-primary)] mb-4"
           >
-            Where Does It Hurt?
+            {sectionUi.title}
           </h2>
           <p className="">
-            Select a body region to explore common pain causes, symptoms, safe self-care, and when to seek medical evaluation. Educational information — not a diagnosis.
+            {sectionUi.subtitle}
           </p>
         </div>
 
@@ -532,27 +557,30 @@ export default function BodyMap() {
         <div
           ref={tabListRef}
           role="tablist"
-          aria-label="Body regions"
+          aria-label={sectionUi.title}
           className="flex flex-wrap justify-center gap-2 mb-10"
         >
-          {anatomyRegions.map((r) => (
-            <button
-              key={r.id}
-              role="tab"
-              aria-selected={selectedRegion === r.id}
-              aria-controls={`panel-${r.id}`}
-              id={`tab-${r.id}`}
-              tabIndex={selectedRegion === r.id ? 0 : -1}
-              className={`px-4 h-10 rounded-full text-sm font-medium transition-colors ${
-                selectedRegion === r.id
-                  ? "bg-[var(--purple)] text-white"
-                  : "bg-white text-[var(--color-text-secondary)] ring-1 ring-inset ring-[var(--line)] hover:ring-[var(--color-primary-300)] hover:text-[var(--ink)]"
-              }`}
-              onClick={() => handleRegionClick(r.id)}
-            >
-              {r.label}
-            </button>
-          ))}
+          {anatomyRegions.map((r) => {
+            const tabLabel = BODY_MAP_REGIONS_I18N[r.id]?.[locale]?.label || r.label;
+            return (
+              <button
+                key={r.id}
+                role="tab"
+                aria-selected={selectedRegion === r.id}
+                aria-controls={`panel-${r.id}`}
+                id={`tab-${r.id}`}
+                tabIndex={selectedRegion === r.id ? 0 : -1}
+                className={`px-4 h-10 rounded-full text-sm font-medium transition-colors ${
+                  selectedRegion === r.id
+                    ? "bg-[var(--purple)] text-white"
+                    : "bg-white text-[var(--color-text-secondary)] ring-1 ring-inset ring-[var(--line)] hover:ring-[var(--color-primary-300)] hover:text-[var(--ink)]"
+                }`}
+                onClick={() => handleRegionClick(r.id)}
+              >
+                {tabLabel}
+              </button>
+            );
+          })}
         </div>
 
         {/* Body Map + Detail Layout */}
@@ -564,6 +592,7 @@ export default function BodyMap() {
               hoveredRegion={hoveredRegion}
               onRegionHover={setHoveredRegion}
               onRegionClick={handleRegionClick}
+              locale={locale}
             />
           </div>
 

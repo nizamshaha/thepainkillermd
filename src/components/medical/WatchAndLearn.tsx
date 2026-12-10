@@ -11,10 +11,14 @@ import {
   YOUTUBE_EDUCATIONAL_PLAYLIST_URL,
 } from "@/data/testimonials";
 import type { PatientTestimonial, VideoItem } from "@/lib/types";
+import { useLocale } from "@/lib/LanguageContext";
+import { HOME_UI } from "@/data/homeI18n";
 
 type TabFilter = "all" | "testimonial" | "animation";
 
 export default function WatchAndLearn() {
+  const { locale } = useLocale();
+  const ui = (HOME_UI[locale] || HOME_UI.en).watch;
   const [activeTab, setActiveTab] = useState<TabFilter>("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedTestimonial, setSelectedTestimonial] = useState<PatientTestimonial | undefined>();
@@ -57,19 +61,19 @@ export default function WatchAndLearn() {
             id="watch-title"
             className="text-[var(--color-text-primary)] mb-4"
           >
-            Watch &amp; Learn
+            {ui.title}
           </h2>
           <p className="">
-            Hear directly from patients who found relief, and explore 3D anatomical walkthroughs and procedure animations.
+            {ui.subtitle}
           </p>
         </div>
 
         {/* Filter Tabs */}
         <div className="flex flex-wrap justify-center gap-2 mb-10">
           {([
-            { key: "all" as TabFilter, label: "All Videos & Stories" },
-            { key: "testimonial" as TabFilter, label: "Patient Stories" },
-            { key: "animation" as TabFilter, label: "Medical Animations" },
+            { key: "all" as TabFilter, label: ui.tabAll },
+            { key: "testimonial" as TabFilter, label: ui.tabTestimonial },
+            { key: "animation" as TabFilter, label: ui.tabAnimation },
           ]).map((tab) => (
             <button
               key={tab.key}
@@ -91,7 +95,7 @@ export default function WatchAndLearn() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
               <h3 className="text-xl font-bold text-[var(--color-text-primary)] flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-[var(--color-medical-500)]" />
-                Patient Recovery Stories
+                {ui.storiesHeading}
               </h3>
               <a
                 href={YOUTUBE_TESTIMONIALS_PLAYLIST_URL}
@@ -102,7 +106,7 @@ export default function WatchAndLearn() {
                 <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
                   <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
                 </svg>
-                Watch YouTube Playlist (9+ Stories) →
+                {ui.youtubePlaylist}
               </a>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -184,7 +188,7 @@ export default function WatchAndLearn() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
               <h3 className="text-xl font-bold text-[var(--color-text-primary)] flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-[var(--color-clinical-500)]" />
-                Medical Animations &amp; Educational Videos
+                {ui.animationsHeading}
               </h3>
               <a
                 href={YOUTUBE_EDUCATIONAL_PLAYLIST_URL}
@@ -195,7 +199,7 @@ export default function WatchAndLearn() {
                 <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
                   <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
                 </svg>
-                Sciatica A to Z Playlist (16 Videos) →
+                {ui.youtubeAnimations}
               </a>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -266,7 +270,7 @@ export default function WatchAndLearn() {
             href="/videos"
             className="glass-btn glass-clear h-11 px-7 text-[15px] inline-flex items-center justify-center gap-2"
           >
-            View All Videos &amp; Stories →
+            {ui.viewAllVideos} →
           </Link>
         </div>
 

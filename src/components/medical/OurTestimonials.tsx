@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useT } from "@/lib/useT";
+import { useLocale } from "@/lib/LanguageContext";
+import { HOME_UI } from "@/data/homeI18n";
 import {
   formatRelativeTime,
   getInitials,
@@ -157,6 +159,8 @@ function ReviewerAvatar({ review }: { review: GoogleReview }) {
 
 export default function OurTestimonials() {
   const t = useT();
+  const { locale } = useLocale();
+  const testimonialsUi = (HOME_UI[locale] || HOME_UI.en).testimonialsChrome;
   const [reviews, setReviews] = useState<GoogleReview[]>(() =>
     prioritizeReviewsDeterministically(initialReviews)
   );
@@ -529,22 +533,22 @@ export default function OurTestimonials() {
                   />
                 </div>
                 <span className="text-xs font-semibold text-[#475569]">
-                  Review {safeIndex + 1} of {totalReviews}
+                  {testimonialsUi.reviewWord} {safeIndex + 1} {testimonialsUi.ofWord} {totalReviews}
                 </span>
               </div>
             )}
 
             {averageRating !== null && totalCount !== null && (
               <p className="mt-3 px-3 text-center text-[14.5px] leading-[1.55] text-[#334155]">
-                <strong className="font-bold text-[#0f172a]">Google</strong> rating score:{" "}
-                <strong className="font-bold text-[#0f172a]">{averageRating}</strong> of 5, based on{" "}
+                <strong className="font-bold text-[#0f172a]">Google</strong> {testimonialsUi.ratingPrefix}{" "}
+                <strong className="font-bold text-[#0f172a]">{averageRating}</strong> {testimonialsUi.of5BasedOn}{" "}
                 <a
                   href={GOOGLE_MAPS_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-bold text-[#0f3d56] underline underline-offset-[3px] hover:text-[#0f766e]"
                 >
-                  {totalCount} {totalCount === 1 ? "review" : "reviews"}
+                  {totalCount} {totalCount === 1 ? testimonialsUi.reviewSingular : testimonialsUi.reviewPlural}
                 </a>
               </p>
             )}

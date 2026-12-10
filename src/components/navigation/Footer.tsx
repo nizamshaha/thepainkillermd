@@ -5,11 +5,15 @@ import Logo from "@/components/ui/Logo";
 import Flag from "@/components/ui/Flag";
 import VisitorCount from "@/components/ui/VisitorCount";
 import { useT } from "@/lib/useT";
+import { useLocale } from "@/lib/LanguageContext";
+import { HOME_UI } from "@/data/homeI18n";
 import NewsletterSignup from "@/components/ui/NewsletterSignup";
 import { PhoneIcon, WhatsAppIcon, CalendarIcon } from "@/components/ui/Icons";
 
 export default function Footer() {
   const t = useT();
+  const { locale } = useLocale();
+  const footerUi = (HOME_UI[locale] || HOME_UI.en).footer;
 
   return (
     <>
@@ -22,7 +26,7 @@ export default function Footer() {
               <Logo size="md" variant="light" />
               <div className="flex items-center gap-2 mt-5 text-sm text-white/80">
                 <Flag country="IN" size="sm" />
-                <span className="font-medium">Surat, Gujarat, India</span>
+                <span className="font-medium">{footerUi.location}</span>
               </div>
               <p className="text-[0.95rem] text-white/60 leading-relaxed mt-5 max-w-xs">
                 {t("footer.brand")}
@@ -33,13 +37,7 @@ export default function Footer() {
             <div>
               <h4 className="font-semibold text-[0.95rem] text-white mb-4">{t("nav.conditions")}</h4>
               <ul className="space-y-2.5">
-                {[
-                  { label: "Sciatica", slug: "sciatica" },
-                  { label: "Spinal Stenosis", slug: "lumbar-spinal-stenosis" },
-                  { label: "Cervical Radiculopathy", slug: "cervical-radiculopathy" },
-                  { label: "CRPS", slug: "complex-regional-pain-syndrome" },
-                  { label: "Trigeminal Neuralgia", slug: "trigeminal-neuralgia" },
-                ].map((c) => (
+                {footerUi.conditions.map((c) => (
                   <li key={c.slug}>
                     <a href={`/conditions/${c.slug}`} className="text-[0.95rem] text-white/60 hover:text-white transition-colors">
                       {c.label}
@@ -53,13 +51,7 @@ export default function Footer() {
             <div>
               <h4 className="font-semibold text-[0.95rem] text-white mb-4">{t("nav.procedures")}</h4>
               <ul className="space-y-2.5">
-                {[
-                  { label: "Radiofrequency Ablation", slug: "radiofrequency-ablation" },
-                  { label: "Epidural Injections", slug: "lumbar-epidural-injection" },
-                  { label: "Medial Branch Blocks", slug: "medial-branch-block" },
-                  { label: "SI Joint Injections", slug: "si-joint-injection" },
-                  { label: "Spinal Cord Stimulation", slug: "spinal-cord-stimulation" },
-                ].map((p) => (
+                {footerUi.procedures.map((p) => (
                   <li key={p.slug}>
                     <a href={`/procedures/${p.slug}`} className="text-[0.95rem] text-white/60 hover:text-white transition-colors">
                       {p.label}
@@ -99,15 +91,15 @@ export default function Footer() {
           {/* Medical Disclaimer */}
           <div className="pt-8 border-t border-white/10">
             <p className="text-[13px] text-white/45 max-w-3xl leading-relaxed">
-              <strong className="text-white/60">Medical Disclaimer:</strong>{" "}
+              <strong className="text-white/60">{footerUi.disclaimerLabel}</strong>{" "}
               {t("footer.disclaimer").replace("Medical Disclaimer: ", "")}
             </p>
             <div className="mt-4 pb-40 md:pb-24 flex flex-wrap items-center gap-x-6 gap-y-4">
               <p className="text-[13px] text-white/35">
-                © {new Date().getFullYear()} THE PAINKILLER MD. All rights reserved.
+                © {new Date().getFullYear()} {footerUi.rightsSuffix}
               </p>
               <p className="text-[12px] text-white/35">
-                Voice synthesis powered by Indic-Speak (Bodhan AI / AI4Bharat)
+                {footerUi.voiceCredit}
               </p>
               <VisitorCount />
             </div>

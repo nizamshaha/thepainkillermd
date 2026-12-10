@@ -3,38 +3,33 @@
 import Glyph from "@/components/ui/Glyph";
 import { useState, useCallback } from "react";
 import { painSensations } from "@/data/sensations";
-import type { PainSensation } from "@/lib/types";
+import { SENSATION_UI, SENSATIONS_I18N } from "@/data/sensationsI18n";
+import { useLocale } from "@/lib/LanguageContext";
+import type { Locale, PainSensation } from "@/lib/types";
 
-// Pathway legend
-const pathwayInfo = {
-  nociceptive: {
-    label: "Nociceptive",
-    color: "var(--color-pathway-nociceptive)",
-    description: "Pain from activation of pain receptors in tissues (bones, joints, muscles, skin).",
-  },
-  neuropathic: {
-    label: "Neuropathic",
-    color: "var(--color-pathway-neuropathic)",
-    description: "Pain arising from damage to or dysfunction of the nervous system itself.",
-  },
-  nociplastic: {
-    label: "Nociplastic",
-    color: "var(--color-pathway-nociplastic)",
-    description: "Pain from altered nociception without evidence of tissue damage or nerve lesion.",
-  },
-};
+const PATHWAY_COLORS = {
+  nociceptive: "var(--color-pathway-nociceptive)",
+  neuropathic: "var(--color-pathway-neuropathic)",
+  nociplastic: "var(--color-pathway-nociplastic)",
+} as const;
 
 // Sensation card
 function SensationCard({
   sensation,
   isSelected,
   onClick,
+  locale,
 }: {
   sensation: PainSensation;
   isSelected: boolean;
   onClick: () => void;
+  locale: Locale;
 }) {
-  const pathway = pathwayInfo[sensation.pathway];
+  const ui = SENSATION_UI[locale] || SENSATION_UI.en;
+  const localized = SENSATIONS_I18N[sensation.id]?.[locale] || SENSATIONS_I18N[sensation.id]?.en;
+  const pathwayColor = PATHWAY_COLORS[sensation.pathway];
+  const pathwayLabel = ui.pathways[sensation.pathway].label;
+
   return (
     <button
       onClick={onClick}
@@ -49,37 +44,41 @@ function SensationCard({
         <Glyph e={sensation.icon} className="w-5 h-5 text-[var(--purple)]" />
       </span>
       <span className="min-w-0">
-        <span className="block font-semibold text-[var(--ink)] leading-snug">{sensation.label}</span>
-        <span className="mt-0.5 flex items-center gap-1.5 text-xs font-medium" style={{ color: pathway.color }}>
-          <span className="h-1.5 w-1.5 rounded-full" style={{ background: pathway.color }} />
-          {pathway.label}
+        <span className="block font-semibold text-[var(--ink)] leading-snug">{localized?.label || sensation.label}</span>
+        <span className="mt-0.5 flex items-center gap-1.5 text-xs font-medium" style={{ color: pathwayColor }}>
+          <span className="h-1.5 w-1.5 rounded-full" style={{ background: pathwayColor }} />
+          {pathwayLabel}
         </span>
-        <span className="mt-1.5 block text-sm text-[var(--color-text-secondary)] line-clamp-2">{sensation.description}</span>
+        <span className="mt-1.5 block text-sm text-[var(--color-text-secondary)] line-clamp-2">{localized?.description || sensation.description}</span>
       </span>
     </button>
   );
 }
 
 // Detail panel
-function SensationDetail({ sensation }: { sensation: PainSensation }) {
-  const pathway = pathwayInfo[sensation.pathway];
+function SensationDetail({ sensation, locale }: { sensation: PainSensation; locale: Locale }) {
+  const ui = SENSATION_UI[locale] || SENSATION_UI.en;
+  const localized = SENSATIONS_I18N[sensation.id]?.[locale] || SENSATIONS_I18N[sensation.id]?.en;
+  const pathwayColor = PATHWAY_COLORS[sensation.pathway];
+  const pathwayLabel = ui.pathways[sensation.pathway].label;
+
   return (
     <div className="animate-slide-up bg-white rounded-xl border border-[var(--color-surface-300)] p-6 shadow-lg">
       <div className="flex items-center gap-3 mb-4">
         <span className="h-12 w-12 rounded-2xl bg-[var(--lavender)] flex items-center justify-center"><Glyph e={sensation.icon} className="w-6 h-6 text-[var(--purple)]" /></span>
         <div>
           <h3 className="text-2xl font-bold text-[var(--color-text-primary)]">
-            {sensation.label}
+            {localized?.label || sensation.label}
           </h3>
           <span
             className="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full mt-1"
             style={{
-              background: `color-mix(in srgb, ${pathway.color} 10%, white)`,
-              color: pathway.color,
-              border: `1px solid color-mix(in srgb, ${pathway.color} 30%, white)`,
+              background: `color-mix(in srgb, ${pathwayColor} 10%, white)`,
+              color: pathwayColor,
+              border: `1px solid color-mix(in srgb, ${pathwayColor} 30%, white)`,
             }}
           >
-            {pathway.label} Pathway
+            {pathwayLabel} {ui.pathwaySuffix}
           </span>
         </div>
       </div>
@@ -87,30 +86,30 @@ function SensationDetail({ sensation }: { sensation: PainSensation }) {
       {/* Description */}
       <div className="mb-5">
         <h4 className="text-sm font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-2">
-          Description
+          {ui.descriptionLabel}
         </h4>
         <p className="text-[var(--color-text-secondary)] leading-relaxed">
-          {sensation.description}
+          {localized?.description || sensation.description}
         </p>
       </div>
 
       {/* Mechanism */}
       <div className="mb-5 p-4 rounded-lg bg-[var(--color-surface-50)] border border-[var(--color-surface-200)]">
         <h4 className="text-sm font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-2">
-          Neurobiological Mechanism
+          {ui.mechanismLabel}
         </h4>
         <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
-          {sensation.mechanism}
+          {localized?.mechanism || sensation.mechanism}
         </p>
       </div>
 
       {/* Associated Conditions */}
       <div className="mb-5">
         <h4 className="text-sm font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-2">
-          Commonly Associated Conditions
+          {ui.conditionsLabel}
         </h4>
         <div className="flex flex-wrap gap-2">
-          {sensation.associatedConditions.map((c) => (
+          {(localized?.associatedConditions || sensation.associatedConditions).map((c) => (
             <span
               key={c}
               className="inline-block px-3 py-1 text-sm font-medium rounded-full bg-[var(--color-primary-50)] text-[var(--color-primary-700)] border border-[var(--color-primary-200)]"
@@ -124,10 +123,10 @@ function SensationDetail({ sensation }: { sensation: PainSensation }) {
       {/* Clinical Notes */}
       <div className="p-4 rounded-lg bg-[var(--color-surface-100)] border-l-4 border-[var(--color-clinical-500)]">
         <h4 className="text-sm font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">
-          Clinical Notes
+          {ui.clinicalNotesLabel}
         </h4>
         <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed italic">
-          {sensation.clinicalNotes}
+          {localized?.clinicalNotes || sensation.clinicalNotes}
         </p>
       </div>
     </div>
@@ -135,6 +134,8 @@ function SensationDetail({ sensation }: { sensation: PainSensation }) {
 }
 
 export default function SensationExplorer() {
+  const { locale } = useLocale();
+  const ui = SENSATION_UI[locale] || SENSATION_UI.en;
   const [selected, setSelected] = useState<string | null>(null);
   const [filterPathway, setFilterPathway] = useState<string | null>(null);
 
@@ -163,10 +164,10 @@ export default function SensationExplorer() {
             id="sensation-title"
             className="text-[var(--color-text-primary)] mb-4"
           >
-            What Does Your Pain Feel Like?
+            {ui.title}
           </h2>
           <p className="">
-            Explore different pain qualities and understand their neurobiological mechanisms.
+            {ui.subtitle}
           </p>
         </div>
 
@@ -180,9 +181,9 @@ export default function SensationExplorer() {
                 : "bg-white ring-1 ring-inset ring-[var(--line)] text-[var(--color-text-secondary)] hover:text-[var(--ink)]"
             }`}
           >
-            All Qualities
+            {ui.allQualities}
           </button>
-          {(Object.keys(pathwayInfo) as Array<keyof typeof pathwayInfo>).map((key) => (
+          {(Object.keys(PATHWAY_COLORS) as Array<keyof typeof PATHWAY_COLORS>).map((key) => (
             <button
               key={key}
               onClick={() => setFilterPathway(filterPathway === key ? null : key)}
@@ -193,11 +194,11 @@ export default function SensationExplorer() {
               }`}
               style={
                 filterPathway === key
-                  ? { background: pathwayInfo[key].color, borderColor: pathwayInfo[key].color }
-                  : { borderColor: `color-mix(in srgb, ${pathwayInfo[key].color} 35%, white)` }
+                  ? { background: PATHWAY_COLORS[key], borderColor: PATHWAY_COLORS[key] }
+                  : { borderColor: `color-mix(in srgb, ${PATHWAY_COLORS[key]} 35%, white)` }
               }
             >
-              {pathwayInfo[key].label}
+              {ui.pathways[key].label}
             </button>
           ))}
         </div>
@@ -212,6 +213,7 @@ export default function SensationExplorer() {
                 sensation={s}
                 isSelected={selected === s.id}
                 onClick={() => handleSelect(s.id)}
+                locale={locale}
               />
             ))}
           </div>
@@ -219,16 +221,15 @@ export default function SensationExplorer() {
           {/* Detail panel */}
           <div className="lg:col-span-3">
             {selectedSensation ? (
-              <SensationDetail sensation={selectedSensation} />
+              <SensationDetail sensation={selectedSensation} locale={locale} />
             ) : (
               <div className="flex flex-col items-center justify-center min-h-[400px] text-center p-8 rounded-[1.5rem] bg-[var(--panel)]">
                 
                 <h3 className="text-lg font-semibold text-[var(--color-text-primary)] mb-2">
-                  Select a Pain Quality
+                  {ui.emptyTitle}
                 </h3>
                 <p className="text-[var(--color-text-secondary)] max-w-sm">
-                  Click on any pain quality card to explore its description,
-                  neurobiological mechanism, and associated conditions.
+                  {ui.emptySubtitle}
                 </p>
               </div>
             )}

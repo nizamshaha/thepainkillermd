@@ -8,10 +8,14 @@ import SearchModal from "@/components/medical/SearchModal";
 import LanguageToggle from "@/components/ui/LanguageToggle";
 import Button from "@/components/ui/Button";
 import { useT } from "@/lib/useT";
+import { useLocale } from "@/lib/LanguageContext";
+import { HOME_UI } from "@/data/homeI18n";
 
 // Apple-style global nav: one slim frosted-glass bar.
 export default function Header() {
   const t = useT();
+  const { locale } = useLocale();
+  const homeUi = HOME_UI[locale] || HOME_UI.en;
   const pathname = usePathname();
   const links = [
     { label: t("header.conditions"), href: "/conditions" },
@@ -94,7 +98,7 @@ export default function Header() {
             <div className="mt-8 sm:hidden"><LanguageToggle /></div>
             <div className="mt-6 grid gap-3">
               <Button label={t("header.bookConsultation")} href="/#book" variant="primary" size="lg" className="w-full" onClick={() => setOpen(false)} />
-              <Button label="Call +91 97696 82366" href="tel:+919769682366" variant="outline" size="lg" className="w-full" />
+              <Button label={homeUi.headerCall} href="tel:+919769682366" variant="outline" size="lg" className="w-full" />
             </div>
           </nav>
         </div>

@@ -14,44 +14,14 @@ import RotatingHeadline from "@/components/home/RotatingHeadline";
 import { PhoneIcon, WhatsAppIcon, ArrowIcon, PinIcon, ClockIcon, ScanIcon, AlertIcon, CalendarIcon, CheckIcon } from "@/components/ui/Icons";
 import Button from "@/components/ui/Button";
 import { useT } from "@/lib/useT";
+import { useLocale } from "@/lib/LanguageContext";
+import { HOME_UI } from "@/data/homeI18n";
 import { useState } from "react";
-
-// Condition preview cards
-const featuredConditions = [
-  { name: "Sciatica", slug: "sciatica", description: "Radiating pain from lower back through the leg, often from disc herniation.", color: "#1565c0" },
-  { name: "Lumbar Spinal Stenosis", slug: "lumbar-spinal-stenosis", description: "Narrowing of the spinal canal causing neurogenic claudication.", color: "#6a1b9a" },
-  { name: "Cervical Radiculopathy", slug: "cervical-radiculopathy", description: "Nerve root compression in the cervical spine causing arm pain.", color: "#00695c" },
-  { name: "Facet Joint Syndrome", slug: "facet-joint-syndrome", description: "Pain arising from the facet joints of the spine.", color: "#e65100" },
-  { name: "Complex Regional Pain Syndrome", slug: "complex-regional-pain-syndrome", description: "Chronic pain with autonomic and sensory dysfunction.", color: "#c62828" },
-  { name: "Trigeminal Neuralgia", slug: "trigeminal-neuralgia", description: "Electric shock-like facial pain from trigeminal nerve dysfunction.", color: "#6a1b9a" },
-  { name: "Knee Osteoarthritis", slug: "knee-osteoarthritis", description: "Progressive cartilage loss causing knee pain and disability.", color: "#2e7d32" },
-  { name: "Sacroiliac Dysfunction", slug: "sacroiliac-dysfunction", description: "Pain from the sacroiliac joint complex.", color: "#1a3f6b" },
-];
-
-// Treatment ladder steps
-const treatmentLadder = [
-  { step: "01", titleKey: "Conservative & Rehabilitation", descriptionKey: "Physical therapy, exercise prescription, ergonomic advice, pain neuroscience education.", color: "#4caf50" },
-  { step: "02", titleKey: "Rational Pharmacotherapy", descriptionKey: "Evidence-based medication management targeting specific pain mechanisms.", color: "#1976d2" },
-  { step: "03", titleKey: "Precision Interventions", descriptionKey: "Image-guided injections, nerve blocks, and targeted procedures.", color: "#e65100" },
-  { step: "04", titleKey: "Advanced Neuromodulation", descriptionKey: "Spinal cord stimulation, intrathecal pumps, and neuromodulation technologies.", color: "#c62828" },
-];
-
-// Red flags
-const redFlags = [
-  { title: "Cauda Equina Syndrome", description: "Saddle anesthesia, bladder/bowel dysfunction. Requires URGENT emergency evaluation.", urgency: "Emergency" },
-  { title: "Progressive Motor Weakness", description: "Worsening weakness in a limb, especially foot drop. Requires urgent neurological assessment.", urgency: "Urgent" },
-  { title: "Acute Spinal Trauma", description: "Significant trauma with neurological symptoms. Requires immediate imaging.", urgency: "Emergency" },
-];
-
-// Articles preview
-const articles = [
-  { slug: "understanding-disc-herniation-and-nerve-pain", title: "Understanding Disc Herniation and Nerve Pain", category: "Spine", readTime: "8 min", excerpt: "How disc material compresses nerve roots and the inflammatory cascade that follows." },
-  { slug: "the-neuroscience-of-chronic-pain", title: "The Neuroscience of Chronic Pain", category: "Chronic Pain", readTime: "12 min", excerpt: "Central sensitization, neuroplasticity, and why chronic pain becomes a disease of its own." },
-  { slug: "radiofrequency-ablation-what-to-expect", title: "Radiofrequency Ablation: What to Expect", category: "Procedures", readTime: "6 min", excerpt: "A step-by-step guide to the RFA procedure from preparation to recovery." },
-];
 
 export default function Home() {
   const t = useT();
+  const { locale } = useLocale();
+  const ui = HOME_UI[locale] || HOME_UI.en;
   const [show3DViewer, setShow3DViewer] = useState(false);
 
   return (
@@ -61,7 +31,7 @@ export default function Home() {
         <div className="pointer-events-none absolute -right-40 -top-40 h-[36rem] w-[36rem] rounded-full bg-[radial-gradient(closest-side,#efe7fd,transparent)]" aria-hidden="true" />
         <div className="container-page relative grid lg:grid-cols-[1.25fr_0.75fr] gap-12 lg:gap-16 items-center pt-14 pb-20 sm:pt-20 lg:pt-24 lg:pb-28">
           <div className="text-center lg:text-left">
-            <p className="hero-line kicker">{t("doctor.specialty")}, Surat</p>
+            <p className="hero-line kicker">{t("doctor.specialty")}, {ui.heroCity}</p>
             <div className="hero-line" style={{ animationDelay: "120ms" }}>
               <RotatingHeadline className="mx-auto lg:mx-0 text-center lg:text-left" />
             </div>
@@ -109,13 +79,13 @@ export default function Home() {
             <p>{t("treatment.subtitle")}</p>
           </div>
           <ol className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {treatmentLadder.map((s, i) => {
+            {ui.treatmentSteps.map((s, i) => {
               const bg = ["bg-[var(--mist)] text-[var(--ink)]", "bg-[var(--lavender)] text-[var(--ink)]", "bg-[#a98ae6] text-white", "bg-[var(--purple)] text-white"][i];
               return (
                 <li key={s.step} className={`reveal tile ${bg} p-8 min-h-[19rem] flex flex-col`} style={{ ["--d" as string]: `${i * 90}ms` }}>
-                  <span className={`text-sm font-semibold ${i > 1 ? "text-white/70" : "text-[var(--purple)]"}`}>Step {i + 1}</span>
-                  <h3 className="mt-auto text-2xl">{s.titleKey}</h3>
-                  <p className={`mt-3 ${i > 1 ? "text-white/80" : "text-[var(--grey)]"}`}>{s.descriptionKey}</p>
+                  <span className={`text-sm font-semibold ${i > 1 ? "text-white/70" : "text-[var(--purple)]"}`}>{ui.treatmentStepLabel} {i + 1}</span>
+                  <h3 className="mt-auto text-2xl">{s.title}</h3>
+                  <p className={`mt-3 ${i > 1 ? "text-white/80" : "text-[var(--grey)]"}`}>{s.description}</p>
                 </li>
               );
             })}
@@ -131,7 +101,7 @@ export default function Home() {
             <p>{t("conditions.subtitle")}</p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {featuredConditions.map((c, i) => (
+            {ui.featuredConditions.map((c, i) => (
               <a key={c.slug} href={`/conditions/${c.slug}`} className="reveal card group p-7 flex flex-col min-h-[13rem]" style={{ ["--d" as string]: `${(i % 4) * 70}ms` }}>
                 <h3 className="text-[1.35rem] text-[var(--ink)]">{c.name}</h3>
                 <p className="mt-2 text-[15px] text-[var(--grey)] flex-1">{c.description}</p>
@@ -142,7 +112,7 @@ export default function Home() {
             ))}
           </div>
           <div className="mt-10 text-center">
-            <Button label="View all conditions" href="/conditions" variant="outline" />
+            <Button label={ui.conditionsViewAll} href="/conditions" variant="outline" />
           </div>
         </div>
       </section>
@@ -155,14 +125,7 @@ export default function Home() {
             <p>{t("procedures.subtitle")}</p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[
-              { name: "Radiofrequency Ablation", desc: "Thermal neurotomy for facet joint and nerve-mediated pain.", slug: "radiofrequency-ablation", tag: "Fluoroscopy-guided" },
-              { name: "Lumbar Epidural Injection", desc: "Targeted steroid delivery for nerve root inflammation.", slug: "lumbar-epidural-injection", tag: "Fluoroscopy-guided" },
-              { name: "Medial Branch Block", desc: "Diagnostic confirmation for facet joint pain.", slug: "medial-branch-block", tag: "Diagnostic" },
-              { name: "SI Joint Injection", desc: "Precise injection for sacroiliac joint dysfunction.", slug: "si-joint-injection", tag: "Image-guided" },
-              { name: "Spinal Cord Stimulation", desc: "Neuromodulation for chronic intractable pain.", slug: "spinal-cord-stimulation", tag: "Neuromodulation" },
-              { name: "Trigger Point Injection", desc: "Myofascial trigger point disruption and pain relief.", slug: "trigger-point-injection", tag: "Ultrasound-guided" },
-            ].map((p, i) => (
+            {ui.featuredProcedures.map((p, i) => (
               <a key={p.slug} href={`/procedures/${p.slug}`} className="reveal tile tile-mist group p-8 min-h-[15rem] flex flex-col transition-transform duration-500 hover:scale-[1.015]" style={{ ["--d" as string]: `${(i % 3) * 80}ms` }}>
                 <span className="text-sm font-medium text-[var(--purple)]">{p.tag}</span>
                 <h3 className="mt-3 text-2xl text-[var(--ink)]">{p.name}</h3>
@@ -209,15 +172,15 @@ export default function Home() {
           <div className="reveal tile bg-[#fff5f6] ring-1 ring-[#f6d3d8] p-8 sm:p-14 grid lg:grid-cols-[0.9fr_1.1fr] gap-10">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full bg-[#c0283a] text-white text-sm font-semibold px-3.5 py-1.5">
-                <AlertIcon className="w-4 h-4" /> Seek care urgently
+                <AlertIcon className="w-4 h-4" /> {ui.redFlagsBadge}
               </span>
               <h2 className="mt-6 text-[#6d1220] !text-[clamp(2rem,2.6vw+0.8rem,3rem)]">{t("redflags.title")}</h2>
               <p className="mt-4 text-lg text-[#6b3940] max-w-md">{t("redflags.subtitle")}</p>
             </div>
             <ul className="divide-y divide-[#f6d3d8] self-center">
-              {redFlags.map((rf) => (
+              {ui.redFlags.map((rf) => (
                 <li key={rf.title} className="py-5 first:pt-0 last:pb-0">
-                  <span className={`text-xs font-semibold uppercase tracking-wide ${rf.urgency === "Emergency" ? "text-[#c0283a]" : "text-[#b35a12]"}`}>{rf.urgency}</span>
+                  <span className={`text-xs font-semibold uppercase tracking-wide ${rf.isEmergency ? "text-[#c0283a]" : "text-[#b35a12]"}`}>{rf.urgency}</span>
                   <h3 className="mt-1 text-[#3d0d14] text-lg">{rf.title}</h3>
                   <p className="text-[#6b3940]">{rf.description}</p>
                 </li>
@@ -243,7 +206,7 @@ export default function Home() {
               ))}
             </ul>
             <div className="mt-10 flex flex-col sm:flex-row gap-3">
-              <Button label="Read full profile" href="/doctor" variant="light" />
+              <Button label={ui.doctorReadProfile} href="/doctor" variant="light" />
               <Button label={t("hero.cta.primary")} href="#book" variant="secondary" />
             </div>
           </div>
@@ -260,9 +223,9 @@ export default function Home() {
         <div className="container-page">
           <div className="section-head reveal"><h2>{t("education.title")}</h2></div>
           <div className="grid md:grid-cols-3 gap-4">
-            {articles.map((a, i) => (
+            {ui.featuredArticles.map((a, i) => (
               <a key={a.slug} href={`/education/${a.slug}`} className="reveal tile tile-mist group p-8 flex flex-col min-h-[17rem] transition-transform duration-500 hover:scale-[1.015]" style={{ ["--d" as string]: `${i * 90}ms` }}>
-                <p className="text-sm text-[var(--grey)]"><span className="font-semibold text-[var(--purple)]">{a.category}</span> · {a.readTime} read</p>
+                <p className="text-sm text-[var(--grey)]"><span className="font-semibold text-[var(--purple)]">{a.category}</span> · {a.readTime} {ui.articlesReadSuffix}</p>
                 <h3 className="mt-4 text-[1.6rem] leading-tight text-[var(--ink)]">{a.title}</h3>
                 <p className="mt-3 text-[var(--grey)] flex-1">{a.excerpt}</p>
                 <span className="mt-6 inline-flex items-center gap-1.5 text-[15px] font-medium text-[var(--purple)]">{t("common.readMore")} <ArrowIcon className="w-4 h-4 transition-transform group-hover:translate-x-1" /></span>
