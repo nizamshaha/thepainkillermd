@@ -1,0 +1,41 @@
+name: Sync Google Reviews (Free Cloud Cron)
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-reviews:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Playwright Chromium (CI only)
+        run: npm install --no-save playwright && npx playwright install chromium --with-deps
+
+      - name: Sync Google Maps 5-star reviews
+        run: node scripts/sync-google-reviews.mjs
+
+      - name: Commit and push new reviews if changed
+        run: |
+          if [ -n "$(git status --porcelain src/data/googleReviews.json src/data/googleReviewsMeta.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add src/data/googleReviews.json src/data/googleReviewsMeta.json
+            git commit -m "chore: sync new 5-star Google reviews"
+            git push origin main
+          else
+            echo "No new reviews to commit."
+          fi
